@@ -30,29 +30,44 @@ git clone https://github.com/joabesimao/Product-Management-System.git
 npm install
 ```
 
+Requer também [Docker](https://docs.docker.com/get-docker/) com Docker Compose.
+
 #### ⚙️ Variáveis de ambiente
 
-Este projeto utiliza variáveis de ambiente para acesso ao bando de dados e para o secret do token jwt.
-Crie um arquivo `.env` na raiz do projeto:
-
-```env
-DATABASE_URL="postgresql://user:password@localhost:5432/database"
-JWT_SECRET="super-secret-key"
-```
-
-### Configuração do Prisma
+Copie o modelo e troque o `JWT_SECRET` por um valor aleatório (ex.: `openssl rand -hex 32`):
 
 ```bash
-npx prisma migrate dev (para a primeira vez, mas como a base já está configurada, não é necessário rodar)
-npx prisma generate
+cp .env.example .env
 ```
+
+O Postgres local roda na porta `5433` para não conflitar com outro Postgres na `5432`.
+
+### Banco de dados
+
+```bash
+npm run db:up
+npm run db:migrate
+```
+
+| Script                | O que faz                                  |
+| --------------------- | ------------------------------------------ |
+| `npm run db:up`       | Sobe o Postgres no Docker                  |
+| `npm run db:down`     | Para os containers (os dados ficam salvos) |
+| `npm run db:migrate`  | Cria/aplica migrações em desenvolvimento   |
+| `npm run db:deploy`   | Aplica migrações existentes (produção)     |
+| `npm run db:generate` | Gera o Prisma Client                       |
+| `npm run db:studio`   | Abre o Prisma Studio                       |
 
 ### Rodando o projeto
 
-Após realizar os passos acima, execute o comando abaixo para rodar o projeto:
-
 ```bash
 npm run start:dev
+```
+
+Ou tudo em containers (API + banco), na porta `3000`:
+
+```bash
+docker compose --profile app up -d --build
 ```
 
 ## Testes
