@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import type { Env } from '../../config/env';
 import { AuthController } from '../controllers/auth-controllers';
 import { PrismaService } from '../../db/prisma/prisma-service';
 import { AccountPostgresRepository } from '../../db/postgres/repositories/account-postgres-repository';
@@ -11,9 +13,13 @@ import { LoginController } from '../../../presentation/controllers/login/login-c
 
 @Module({
   imports: [
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'dev-secret',
-      signOptions: { expiresIn: '1h' },
+    JwtModule.registerAsync({
+      global: true,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        secret: config.get('JWT_SECRET', { infer: true }),
+        signOptions: { expiresIn: '1h' },
+      }),
     }),
   ],
   controllers: [AuthController],

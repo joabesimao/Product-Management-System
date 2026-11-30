@@ -19,9 +19,7 @@ export class AuthMiddleware implements NestMiddleware {
 
     try {
       // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const token = this.jwtService.verify(authHeader, {
-        secret: process.env.JWT_SECRET || 'dev-secret',
-      });
+      const token = this.jwtService.verify(authHeader);
       if (!token) {
         // Exemplo simples
         throw new UnauthorizedException('Token inválido');
