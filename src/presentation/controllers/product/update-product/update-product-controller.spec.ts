@@ -1,13 +1,10 @@
 import { UpdateProductController } from './update-product-controller';
-import { HttpRequest } from '../../../protocols/http/http';
+import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
-import {
-  Product,
-  ProductModel,
-} from '../../../../domain/models/product/product';
+import { Product } from '../../../../domain/models/product/product';
 import { UpdateProduct } from '../../../../domain/usecases/product/update-product/update-product';
 
-const makeFakeRequest = (): HttpRequest => ({
+const makeFakeRequest = (): HttpRequestWithBody<Product> => ({
   body: makeFakeProduct(),
   params: {
     id: 7,
@@ -30,7 +27,7 @@ interface SutTypes {
 }
 const makeUpdateProductStub = (): UpdateProduct => {
   class UpdateProductStub implements UpdateProduct {
-    async update(id: number, info: Partial<ProductModel>): Promise<Product> {
+    async update(): Promise<Product> {
       return new Promise((resolve) => resolve(makeFakeProduct()));
     }
   }
@@ -57,11 +54,7 @@ describe('UpdateProduct Controller', () => {
 
   test('Should return 500 if UpdateProduct throws', async () => {
     const { sut, updateProductStub } = makeSut();
-    jest
-      .spyOn(updateProductStub, 'update')
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()) as any),
-      );
+    jest.spyOn(updateProductStub, 'update').mockRejectedValueOnce(new Error());
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(serverError(new Error()));
   });

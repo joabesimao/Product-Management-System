@@ -19,7 +19,7 @@ const makeOneProduct = (): Product => ({
 
 const makeUpdateProductRepository = (): UpdateProductRepository => {
   class UpdateProductRepositoryStub implements UpdateProductRepository {
-    async update(id: number, info: Partial<Product>): Promise<Product> {
+    async update(): Promise<Product> {
       return new Promise((resolve) => resolve(makeOneProduct()));
     }
   }

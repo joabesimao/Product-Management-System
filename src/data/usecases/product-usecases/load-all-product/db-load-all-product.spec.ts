@@ -1,8 +1,5 @@
 import { DbLoadAllProduct } from './db-load-all-product';
-import {
-  Product,
-  ProductModel,
-} from '../../../../domain/models/product/product';
+import { Product } from '../../../../domain/models/product/product';
 
 import { LoadAllProductRepository } from '../../../protocols/db/product/load-all-product';
 
@@ -10,15 +7,6 @@ interface SutTypes {
   sut: DbLoadAllProduct;
   loadAllProductRepositoryStub: LoadAllProductRepository;
 }
-
-const makeProduct = (): ProductModel => ({
-  name: 'any_name',
-  description: 'any_description',
-  price: 1,
-  stock: 10,
-  category: 'any_category',
-  status: true,
-});
 
 const makeProductList = (): Product[] => [
   {

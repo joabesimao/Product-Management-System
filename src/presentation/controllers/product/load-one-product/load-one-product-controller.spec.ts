@@ -27,7 +27,7 @@ interface SutTypes {
 }
 const makeLoadOneProductStub = (): LoadProductById => {
   class LoadOneProductStub implements LoadProductById {
-    async loadOne(id: number): Promise<Product> {
+    async loadOne(): Promise<Product> {
       return new Promise((resolve) => resolve(makeFakeProduct()));
     }
   }
@@ -56,9 +56,7 @@ describe('LoadOneProduct Controller', () => {
     const { sut, loadOneProductStub } = makeSut();
     jest
       .spyOn(loadOneProductStub, 'loadOne')
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()) as any),
-      );
+      .mockRejectedValueOnce(new Error());
 
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(serverError(new Error()));

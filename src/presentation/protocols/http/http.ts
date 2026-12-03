@@ -8,3 +8,7 @@ export interface HttpRequest<TParams = any, TBody = any, TQuery = any> {
   body?: TBody;
   params?: TParams;
 }
+
+export type HttpRequestWithBody<TBody> = HttpRequest<unknown, TBody> & {
+  body: TBody;
+};

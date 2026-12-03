@@ -8,7 +8,7 @@ interface SutTypes {
 
 const makeDeleteProductRepository = (): DeleteProductRepository => {
   class DeleteProductRepositoryStub implements DeleteProductRepository {
-    async delete(id: number): Promise<string> {
+    async delete(): Promise<string> {
       return new Promise((resolve) => resolve(''));
     }
   }

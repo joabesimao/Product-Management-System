@@ -1,12 +1,17 @@
-/* eslint-disable @typescript-eslint/no-unsafe-argument */
+import { ProductModel } from '../../../../domain/models/product/product';
 import { UpdateProduct } from '../../../../domain/usecases/product/update-product/update-product';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { Controller } from '../../../protocols/controller/controller';
-import { HttpRequest, HttpResponse } from '../../../protocols/http/http';
+import {
+  HttpRequestWithBody,
+  HttpResponse,
+} from '../../../protocols/http/http';
 
 export class UpdateProductController implements Controller {
   constructor(private readonly updateProduct: UpdateProduct) {}
-  async handle(httpRequest: HttpRequest): Promise<HttpResponse> {
+  async handle(
+    httpRequest: HttpRequestWithBody<Partial<ProductModel> & { id: number }>,
+  ): Promise<HttpResponse> {
     try {
       const updateProduct = await this.updateProduct.update(
         httpRequest.body.id,

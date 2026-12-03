@@ -1,34 +1,32 @@
 import {
   Authentication,
   AuthenticationModel,
-} from "../../../domain/usecases/authentication/authentication";
-import { LoadAccountByEmailRepository } from "../../../data/protocols/authentication/load-account-by-email-repository";
-import { Encrypter } from "../../../data/protocols/criptography/encrypter";
-import { HashComparer } from "../../../data/protocols/criptography/hash-comparer";
-import { UpdateAccessTokenRepository } from "../../protocols/db/access-token-repository/update-acess-token";
-import { AccountModel } from "../../../domain/models/account/account";
-import { DbAuthentication } from "./db-authentication";
+} from '../../../domain/usecases/authentication/authentication';
+import { LoadAccountByEmailRepository } from '../../../data/protocols/authentication/load-account-by-email';
+import { Encrypter } from '../../../data/protocols/criptography/encrypter';
+import { HashComparer } from '../../../data/protocols/criptography/hash-comparer';
+import { UpdateAccessTokenRepository } from '../../protocols/db/access-token-repository/update-acess-token';
+import { AccountModel } from '../../../domain/models/account/account';
+import { DbAuthentication } from './db-authentication';
 
 const fakeAccount = () => {
   const account: AccountModel = {
     id: 1,
-    name: "any_name",
-    email: "any_email@email.com",
-    password: "hashed_password",
+    name: 'any_name',
+    email: 'any_email@email.com',
+    password: 'hashed_password',
   };
   return account;
 };
 
 const makeFakeAuthentication = (): AuthenticationModel => ({
-  email: "any_email@email.com",
-  password: "any_password",
+  email: 'any_email@email.com',
+  password: 'any_password',
 });
 
 const makeLoadAccountByEmailRepository = (): LoadAccountByEmailRepository => {
-  class LoadAccountByEmailRepositoryStub
-    implements LoadAccountByEmailRepository
-  {
-    async loadAccountByEmail(email: string): Promise<AccountModel> {
+  class LoadAccountByEmailRepositoryStub implements LoadAccountByEmailRepository {
+    async loadAccountByEmail(): Promise<AccountModel> {
       return new Promise((resolve) => resolve(fakeAccount()));
     }
   }
@@ -37,7 +35,7 @@ const makeLoadAccountByEmailRepository = (): LoadAccountByEmailRepository => {
 
 const makeHashCompare = (): HashComparer => {
   class HashCompareStub implements HashComparer {
-    async compare(value: string, hash: string): Promise<boolean> {
+    async compare(): Promise<boolean> {
       return new Promise((resolve) => resolve(true));
     }
   }
@@ -46,8 +44,8 @@ const makeHashCompare = (): HashComparer => {
 
 const makeTokenGenerator = (): Encrypter => {
   class TokenGeneratorStub implements Encrypter {
-    async encrypt(id: string): Promise<string> {
-      return new Promise((resolve) => resolve("any_token"));
+    async encrypt(): Promise<string> {
+      return new Promise((resolve) => resolve('any_token'));
     }
   }
   return new TokenGeneratorStub();
@@ -55,10 +53,7 @@ const makeTokenGenerator = (): Encrypter => {
 
 const makeUpdateAccessTokenRepository = (): UpdateAccessTokenRepository => {
   class UpdateAccessTokenRepositoryStub implements UpdateAccessTokenRepository {
-    async updateAccessToken(
-      id: number,
-      data: Partial<{ accessToken: string }>
-    ): Promise<void> {}
+    async updateAccessToken(): Promise<void> {}
   }
   return new UpdateAccessTokenRepositoryStub();
 };
@@ -79,7 +74,7 @@ const makeSut = (): SutTypes => {
     loadAccountByEmailRepositoryStub,
     hashCompareStub,
     encrypterStub,
-    updateAccessTokenRepositoryStub
+    updateAccessTokenRepositoryStub,
   );
   return {
     sut,
@@ -90,96 +85,86 @@ const makeSut = (): SutTypes => {
   };
 };
 
-describe("DbAuthentication UseCase", () => {
-  test("Should call LoadAccountByEmailRepository with correct email", async () => {
+describe('DbAuthentication UseCase', () => {
+  test('Should call LoadAccountByEmailRepository with correct email', async () => {
     const { sut, loadAccountByEmailRepositoryStub } = makeSut();
     const loadSpy = jest.spyOn(
       loadAccountByEmailRepositoryStub,
-      "loadAccountByEmail"
+      'loadAccountByEmail',
     );
     await sut.auth(makeFakeAuthentication());
-    expect(loadSpy).toHaveBeenCalledWith("any_email@email.com");
+    expect(loadSpy).toHaveBeenCalledWith('any_email@email.com');
   });
 
-  test("Should return null if LoadAccountByEmailRepository returns null ", async () => {
+  test('Should return null if LoadAccountByEmailRepository returns null ', async () => {
     const { sut, loadAccountByEmailRepositoryStub } = makeSut();
     jest
-      .spyOn(loadAccountByEmailRepositoryStub, "loadAccountByEmail")
-      .mockReturnValueOnce(null as any);
+      .spyOn(loadAccountByEmailRepositoryStub, 'loadAccountByEmail')
+      .mockResolvedValueOnce(null);
     const accessToken = await sut.auth(makeFakeAuthentication());
     expect(accessToken).toBeNull();
   });
 
-  test("Should call HashComparer with correct values", async () => {
+  test('Should call HashComparer with correct values', async () => {
     const { sut, hashCompareStub } = makeSut();
     const compareSpy = jest
-      .spyOn(hashCompareStub, "compare")
-      .mockReturnValueOnce(null as any);
+      .spyOn(hashCompareStub, 'compare')
+      .mockResolvedValueOnce(false);
     await sut.auth(makeFakeAuthentication());
-    expect(compareSpy).toHaveBeenCalledWith("any_password", "hashed_password");
+    expect(compareSpy).toHaveBeenCalledWith('any_password', 'hashed_password');
   });
 
-  test("Should return null if HashComparer returns false", async () => {
+  test('Should return null if HashComparer returns false', async () => {
     const { sut, hashCompareStub } = makeSut();
-    const compareSpy = jest
-      .spyOn(hashCompareStub, "compare")
-      .mockReturnValueOnce(new Promise((resolve, rejects) => resolve(false)));
+    jest.spyOn(hashCompareStub, 'compare').mockResolvedValueOnce(false);
     const accessToken = await sut.auth(makeFakeAuthentication());
     expect(accessToken).toBeNull();
   });
 
-  test("Should throw if LoadAccountByEmailRepository throws ", async () => {
+  test('Should throw if LoadAccountByEmailRepository throws ', async () => {
     const { sut, loadAccountByEmailRepositoryStub } = makeSut();
-    const loadSpy = jest
-      .spyOn(loadAccountByEmailRepositoryStub, "loadAccountByEmail")
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()))
-      );
-    const promise = sut.auth(makeFakeAuthentication());
-    await expect(promise).rejects.toThrow();
-  });
-
-  test("Should call Encrypter with correct id", async () => {
-    const { sut, encrypterStub } = makeSut();
-    const generateSpy = jest.spyOn(encrypterStub, "encrypt");
-    await sut.auth(makeFakeAuthentication());
-    expect(generateSpy).toHaveBeenCalledWith("1");
-  });
-
-  test("Should throw if Encrypter throws ", async () => {
-    const { sut, encrypterStub } = makeSut();
     jest
-      .spyOn(encrypterStub, "encrypt")
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()))
-      );
+      .spyOn(loadAccountByEmailRepositoryStub, 'loadAccountByEmail')
+      .mockRejectedValueOnce(new Error());
     const promise = sut.auth(makeFakeAuthentication());
     await expect(promise).rejects.toThrow();
   });
 
-  test("Should return TokenGenerator on succeeds", async () => {
+  test('Should call Encrypter with correct id', async () => {
+    const { sut, encrypterStub } = makeSut();
+    const generateSpy = jest.spyOn(encrypterStub, 'encrypt');
+    await sut.auth(makeFakeAuthentication());
+    expect(generateSpy).toHaveBeenCalledWith('1');
+  });
+
+  test('Should throw if Encrypter throws ', async () => {
+    const { sut, encrypterStub } = makeSut();
+    jest.spyOn(encrypterStub, 'encrypt').mockRejectedValueOnce(new Error());
+    const promise = sut.auth(makeFakeAuthentication());
+    await expect(promise).rejects.toThrow();
+  });
+
+  test('Should return TokenGenerator on succeeds', async () => {
     const { sut } = makeSut();
     const token = await sut.auth(makeFakeAuthentication());
-    expect(token).toBe("any_token");
+    expect(token).toBe('any_token');
   });
 
-  test("Should call UpdateAccessTokenRepository with correct values", async () => {
+  test('Should call UpdateAccessTokenRepository with correct values', async () => {
     const { sut, updateAccessTokenRepositoryStub } = makeSut();
     const updateSpy = jest.spyOn(
       updateAccessTokenRepositoryStub,
-      "updateAccessToken"
+      'updateAccessToken',
     );
     await sut.auth(makeFakeAuthentication());
-    expect(updateSpy).toHaveBeenCalledWith(1, {accessToken:"any_token"});
+    expect(updateSpy).toHaveBeenCalledWith(1, { accessToken: 'any_token' });
   });
 
-  test("Should throw if UpdateAccessTokenRepository throws ", async () => {
+  test('Should throw if UpdateAccessTokenRepository throws ', async () => {
     const { sut, updateAccessTokenRepositoryStub } = makeSut();
     jest
-      .spyOn(updateAccessTokenRepositoryStub, "updateAccessToken")
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()))
-      );
+      .spyOn(updateAccessTokenRepositoryStub, 'updateAccessToken')
+      .mockRejectedValueOnce(new Error());
     const promise = sut.auth(makeFakeAuthentication());
     await expect(promise).rejects.toThrow();
   });

@@ -1,10 +1,10 @@
 import { DeleteteProductController } from './delete-product-controller';
-import { HttpRequest } from '../../../protocols/http/http';
+import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { Product } from '../../../../domain/models/product/product';
 import { DeleteProductById } from '../../../../domain/usecases/product/delete-product/delete-product';
 
-const makeFakeRequest = (): HttpRequest => ({
+const makeFakeRequest = (): HttpRequestWithBody<{ id: number }> => ({
   body: makeFakeProduct(),
   params: {
     id: 7,
@@ -27,7 +27,7 @@ interface SutTypes {
 }
 const makeDeleteProductStub = (): DeleteProductById => {
   class DeleteProductStub implements DeleteProductById {
-    async delete(id: number): Promise<string> {
+    async delete(): Promise<string> {
       return new Promise((resolve) => resolve('Deletado com Sucesso!'));
     }
   }
@@ -54,11 +54,7 @@ describe('DeleteProduct Controller', () => {
 
   test('Should return 500 if DeleteProduct throws', async () => {
     const { sut, deleteProductStub } = makeSut();
-    jest
-      .spyOn(deleteProductStub, 'delete')
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()) as any),
-      );
+    jest.spyOn(deleteProductStub, 'delete').mockRejectedValueOnce(new Error());
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(serverError(new Error()));
   });

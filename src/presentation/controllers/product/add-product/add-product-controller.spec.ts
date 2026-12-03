@@ -1,5 +1,5 @@
 import { AddProductController } from './add-product-controller';
-import { HttpRequest } from '../../../protocols/http/http';
+import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 
 import {
@@ -11,7 +11,7 @@ import {
   AddProductModel,
 } from '../../../../domain/usecases/product/add-product/add-product';
 
-const makeFakeRequest = (): HttpRequest => ({
+const makeFakeRequest = (): HttpRequestWithBody<AddProductModel> => ({
   body: makeFakeProductModel(),
 });
 
@@ -40,7 +40,7 @@ interface SutTypes {
 }
 const makeAddProductStub = (): AddProduct => {
   class AddProductStub implements AddProduct {
-    async add(client: AddProductModel): Promise<Product> {
+    async add(): Promise<Product> {
       return new Promise((resolve) => resolve(makeFakeProduct()));
     }
   }
@@ -67,11 +67,7 @@ describe('AddProduct Controller', () => {
 
   test('Should return 500 if AddProduct throws', async () => {
     const { sut, addProductStub } = makeSut();
-    jest
-      .spyOn(addProductStub, 'add')
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()) as any),
-      );
+    jest.spyOn(addProductStub, 'add').mockRejectedValueOnce(new Error());
     const fakeRequest = makeFakeRequest();
     const httpResponse = await sut.handle(fakeRequest);
     expect(httpResponse).toEqual(serverError(new Error()));

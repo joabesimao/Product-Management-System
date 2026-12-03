@@ -1,15 +1,7 @@
 import { LoadAllProductController } from './load-all-product-controller';
-import { HttpRequest } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
-import {
-  Product,
-  ProductModel,
-} from '../../../../domain/models/product/product';
+import { Product } from '../../../../domain/models/product/product';
 import { LoadAllProduct } from '../../../../domain/usecases/product/load-all-product/load-all-product';
-
-const makeFakeRequest = (): HttpRequest => ({
-  body: makeFakeProductModel(),
-});
 
 const makeFakeProduct = (): Product[] => [
   {
@@ -31,15 +23,6 @@ const makeFakeProduct = (): Product[] => [
     status: true,
   },
 ];
-
-const makeFakeProductModel = (): ProductModel => ({
-  name: 'any_name',
-  description: 'any_description',
-  price: 1,
-  stock: 10,
-  category: 'any_category',
-  status: true,
-});
 
 interface SutTypes {
   sut: LoadAllProductController;
@@ -67,26 +50,20 @@ describe('LoadAllProduct Controller', () => {
   test('Should call LoadAllProduct with correct values', async () => {
     const { sut, loadAllProductStub } = makeSut();
     const loadAllProductSpy = jest.spyOn(loadAllProductStub, 'load');
-    const fakeRequest = makeFakeRequest();
-    await sut.handle(fakeRequest);
+    await sut.handle();
     expect(loadAllProductSpy).toHaveBeenCalled();
   });
 
   test('Should return 500 if LoadAllProduct throws', async () => {
     const { sut, loadAllProductStub } = makeSut();
-    jest
-      .spyOn(loadAllProductStub, 'load')
-      .mockReturnValueOnce(
-        new Promise((resolve, reject) => reject(new Error()) as any),
-      );
-    const fakeRequest = makeFakeRequest();
-    const httpResponse = await sut.handle(fakeRequest);
+    jest.spyOn(loadAllProductStub, 'load').mockRejectedValueOnce(new Error());
+    const httpResponse = await sut.handle();
     expect(httpResponse).toEqual(serverError(new Error()));
   });
 
   test('Should load all Product and return 200 on sucess', async () => {
     const { sut } = makeSut();
-    const httpResponse = await sut.handle(makeFakeRequest());
+    const httpResponse = await sut.handle();
     expect(httpResponse).toEqual(ok(makeFakeProduct()));
   });
 });
