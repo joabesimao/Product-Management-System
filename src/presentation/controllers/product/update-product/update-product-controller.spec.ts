@@ -5,10 +5,7 @@ import { Product } from '../../../../domain/models/product/product';
 import { UpdateProduct } from '../../../../domain/usecases/product/update-product/update-product';
 
 const makeFakeRequest = (): HttpRequestWithBody<Product> => ({
-  body: makeFakeProduct(),
-  params: {
-    id: 7,
-  },
+  body: { ...makeFakeProduct(), id: 7 },
 });
 
 const makeFakeProduct = (): Product => ({
@@ -49,7 +46,10 @@ describe('UpdateProduct Controller', () => {
     const updateProductSpy = jest.spyOn(updateProductStub, 'update');
     const fakeRequest = makeFakeRequest();
     await sut.handle(fakeRequest);
-    expect(updateProductSpy).toHaveBeenCalledWith(7, makeFakeProduct());
+    expect(updateProductSpy).toHaveBeenCalledWith(7, {
+      ...makeFakeProduct(),
+      id: 7,
+    });
   });
 
   test('Should return 500 if UpdateProduct throws', async () => {
