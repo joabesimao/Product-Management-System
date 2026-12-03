@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { AccountModel } from '../../../../domain/models/account/account';
+import { PublicAccountModel } from '../../../../domain/models/account/account';
 import {
   AddAccount,
   AddAccountModel,
@@ -15,11 +15,12 @@ export class DbAddAccount implements AddAccount {
     private readonly addAccountRepository: AccountPostgresRepository, // ✅ classe
   ) {}
 
-  async add(data: AddAccountModel): Promise<AccountModel> {
+  async add(data: AddAccountModel): Promise<PublicAccountModel> {
     const hashedPassword = await this.hasher.hash(data.password);
-    return this.addAccountRepository.add({
+    const account = await this.addAccountRepository.add({
       ...data,
       password: hashedPassword,
     });
+    return { id: account.id, name: account.name, email: account.email };
   }
 }

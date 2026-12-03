@@ -5,8 +5,11 @@ import {
   HttpCode,
 } from '@nestjs/common';
 
+import type { AuthenticationModel } from '../../../domain/usecases/authentication/authentication';
+import type { AddAccountModel } from '../../../domain/usecases/signup/add-account';
 import { LoginController } from '../../../presentation/controllers/login/login-controller';
 import { SignupController } from '../../../presentation/controllers/signup/account';
+import { NestRouteAdapter } from '../adapters/nest-route-adapter';
 import { JoiValidationPipe } from '../../pipes/joi-validation-pipe';
 import { loginSchema, signupSchema } from '../../pipes/validations';
 
@@ -19,28 +22,12 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  async login(@Body(new JoiValidationPipe(loginSchema)) body: any) {
-    const response = await this.loginController.handle({
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      body,
-    });
-
-    return {
-      statusCode: response.statusCode,
-      body: response.body,
-    };
+  login(@Body(new JoiValidationPipe(loginSchema)) body: AuthenticationModel) {
+    return NestRouteAdapter.adapt(this.loginController, { body });
   }
 
   @Post('signup')
-  async signup(@Body(new JoiValidationPipe(signupSchema)) body: any) {
-    const response = await this.signupController.handle({
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      body,
-    });
-
-    return {
-      statusCode: response.statusCode,
-      body: response.body,
-    };
+  signup(@Body(new JoiValidationPipe(signupSchema)) body: AddAccountModel) {
+    return NestRouteAdapter.adapt(this.signupController, { body });
   }
 }
