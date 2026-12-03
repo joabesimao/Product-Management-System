@@ -16,7 +16,6 @@ export class SignupController implements Controller {
       const account = await this.addAccount.add(httpRequest.body);
       return ok(account);
     } catch (error) {
-      console.error('REAL ERROR =>', error);
       return serverError(error);
     }
   }

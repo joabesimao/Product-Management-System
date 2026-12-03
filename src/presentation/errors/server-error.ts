@@ -1,7 +1,6 @@
 export class ServerError extends Error {
-  constructor(stack?: string) {
-    super(`Internal server error`);
+  constructor(cause?: unknown) {
+    super('Internal server error', { cause });
     this.name = 'ServerError';
-    this.stack = stack;
   }
 }

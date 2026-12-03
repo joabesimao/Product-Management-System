@@ -10,7 +10,7 @@ export const badRequest = (error: Error): HttpResponse => ({
 
 export const serverError = (error: unknown): HttpResponse => ({
   statusCode: 500,
-  body: new ServerError(error instanceof Error ? error.stack : undefined),
+  body: new ServerError(error),
 });
 
 export const unauthorized = (): HttpResponse => ({
