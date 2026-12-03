@@ -1,4 +1,5 @@
 import { LoginController } from './login-controller';
+import { DbAuthentication } from '../../../data/usecases/authentication-usecases/db-authentication';
 import { serverError, unauthorized, ok } from '../../helpers/http/http-helper';
 import { Authentication } from '../../../domain/usecases/authentication/authentication';
 
@@ -19,7 +20,7 @@ const makeAuthenticationStub = (): Authentication => {
 const makeSut = (): SutTypes => {
   const authenticationStub = makeAuthenticationStub();
 
-  const sut = new LoginController(authenticationStub);
+  const sut = new LoginController(authenticationStub as DbAuthentication);
   return {
     sut,
     authenticationStub,

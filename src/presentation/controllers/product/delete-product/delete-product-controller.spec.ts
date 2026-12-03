@@ -1,24 +1,10 @@
 import { DeleteteProductController } from './delete-product-controller';
 import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
-import { Product } from '../../../../domain/models/product/product';
 import { DeleteProductById } from '../../../../domain/usecases/product/delete-product/delete-product';
 
 const makeFakeRequest = (): HttpRequestWithBody<{ id: number }> => ({
-  body: makeFakeProduct(),
-  params: {
-    id: 7,
-  },
-});
-
-const makeFakeProduct = (): Product => ({
-  id: 1,
-  name: 'any_name',
-  description: 'any_description',
-  price: 1,
-  stock: 10,
-  category: 'any_category',
-  status: true,
+  body: { id: 7 },
 });
 
 interface SutTypes {
