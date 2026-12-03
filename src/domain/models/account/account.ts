@@ -4,3 +4,5 @@ export interface AccountModel {
   email: string;
   password: string;
 }
+
+export type PublicAccountModel = Omit<AccountModel, 'password'>;

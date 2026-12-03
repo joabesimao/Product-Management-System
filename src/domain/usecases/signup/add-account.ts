@@ -1,4 +1,4 @@
-import { AccountModel } from '../../models/account/account';
+import { PublicAccountModel } from '../../models/account/account';
 
 export interface AddAccountModel {
   name: string;
@@ -7,7 +7,7 @@ export interface AddAccountModel {
 }
 
 export interface AddAccount {
-  add(data: AddAccountModel): Promise<AccountModel>;
+  add(data: AddAccountModel): Promise<PublicAccountModel>;
 }
 
 export const AddAccountToken = 'AddAccountToken';
