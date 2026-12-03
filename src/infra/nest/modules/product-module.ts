@@ -12,8 +12,14 @@ import {
 import { AddProductController } from '../../../presentation/controllers/product/add-product/add-product-controller';
 import { LoadAllProductController } from '../../../presentation/controllers/product/load-all-product/load-all-product-controller';
 
-import { AddProductToken } from 'src/domain/usecases/product/add-product/add-product';
-import { LoadAllProductToken } from 'src/domain/usecases/product/load-all-product/load-all-product';
+import {
+  AddProduct,
+  AddProductToken,
+} from 'src/domain/usecases/product/add-product/add-product';
+import {
+  LoadAllProduct,
+  LoadAllProductToken,
+} from 'src/domain/usecases/product/load-all-product/load-all-product';
 
 import { DbAddProduct } from '../../../data/usecases/product-usecases/add-product/db-add-product';
 import { DbLoadAllProduct } from '../../../data/usecases/product-usecases/load-all-product/db-load-all-product';
@@ -23,15 +29,24 @@ import { LoadAllProductNestController } from '../controllers/load-all-product-co
 
 import { ProductPostgresRepository } from '../../db/postgres/repositories/product-postgres-repository';
 import { PrismaModule } from './prisma-module';
-import { DeleteProductToken } from '../../../domain/usecases/product/delete-product/delete-product';
-import { LoadOneProductToken } from '../../../domain/usecases/product/load-one-product/load-one-product';
+import {
+  DeleteProductById,
+  DeleteProductToken,
+} from '../../../domain/usecases/product/delete-product/delete-product';
+import {
+  LoadOneProductToken,
+  LoadProductById,
+} from '../../../domain/usecases/product/load-one-product/load-one-product';
 import { DbDeleteProduct } from '../../../data/usecases/product-usecases/delete-product/db-delete-product';
 import { DbLoadOneProduct } from '../../../data/usecases/product-usecases/load-one-product/db-load-one-product';
 import { DbUpdateProduct } from '../../../data/usecases/product-usecases/update-product/db-update-product';
 import { LoadOneProductController } from '../../../presentation/controllers/product/load-one-product/load-one-product-controller';
 import { UpdateProductController } from '../../../presentation/controllers/product/update-product/update-product-controller';
 import { UpdateProductNestController } from '../controllers/update-product-controller';
-import { UpdateProductToken } from '../../../domain/usecases/product/update-product/update-product';
+import {
+  UpdateProduct,
+  UpdateProductToken,
+} from '../../../domain/usecases/product/update-product/update-product';
 import { DeleteteProductController } from '../../../presentation/controllers/product/delete-product/delete-product-controller';
 import { LoadOneProductNestController } from '../controllers/load-one-product-controller';
 import { DeleteProductNestController } from '../controllers/delete-product-controller';
@@ -90,7 +105,7 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
     // Controllers PUROS via factory
     {
       provide: AddProductController,
-      useFactory: (addProduct: any) => {
+      useFactory: (addProduct: AddProduct) => {
         return new AddProductController(addProduct);
       },
       inject: [AddProductToken],
@@ -98,28 +113,28 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
 
     {
       provide: LoadAllProductController,
-      useFactory: (loadAllProduct: any) => {
+      useFactory: (loadAllProduct: LoadAllProduct) => {
         return new LoadAllProductController(loadAllProduct);
       },
       inject: [LoadAllProductToken],
     },
     {
       provide: LoadOneProductController,
-      useFactory: (loadOneProduct: any) => {
+      useFactory: (loadOneProduct: LoadProductById) => {
         return new LoadOneProductController(loadOneProduct);
       },
       inject: [LoadOneProductRepositoryToken],
     },
     {
       provide: UpdateProductController,
-      useFactory: (updateProduct: any) => {
+      useFactory: (updateProduct: UpdateProduct) => {
         return new UpdateProductController(updateProduct);
       },
       inject: [UpdateProductToken],
     },
     {
       provide: DeleteteProductController,
-      useFactory: (deleteProduct: any) => {
+      useFactory: (deleteProduct: DeleteProductById) => {
         return new DeleteteProductController(deleteProduct);
       },
       inject: [DeleteProductToken],

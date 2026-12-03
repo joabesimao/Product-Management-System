@@ -4,7 +4,6 @@ import {
   Product,
   ProductModel,
 } from '../../../../domain/models/product/product';
-import { AddProductModel } from '../../../../domain/usecases/product/add-product/add-product';
 
 interface SutTypes {
   sut: DbAddProduct;
@@ -32,7 +31,7 @@ const makeProduct = (): Product => ({
 
 const makeProductRepository = (): AddProductRepository => {
   class ProductRepositoryStub implements AddProductRepository {
-    async add(product: AddProductModel): Promise<Product> {
+    async add(): Promise<Product> {
       return new Promise((resolve) => resolve(makeProduct()));
     }
   }

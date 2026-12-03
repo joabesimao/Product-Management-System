@@ -1,14 +1,17 @@
 import { Controller } from '../../protocols/controller/controller';
-import { HttpRequest, HttpResponse } from '../../protocols/http/http';
+import { HttpRequestWithBody, HttpResponse } from '../../protocols/http/http';
 import { ok, serverError } from '../../helpers/http/http-helper';
 import { DbAddAccount } from '../../../data/usecases/account-usescases/add-account/db-add-account';
 import { Injectable } from '@nestjs/common';
+import { AddAccountModel } from '../../../domain/usecases/signup/add-account';
 
 @Injectable()
 export class SignupController implements Controller {
   constructor(private readonly addAccount: DbAddAccount) {}
 
-  async handle(httpRequest: HttpRequest): Promise<HttpResponse> {
+  async handle(
+    httpRequest: HttpRequestWithBody<AddAccountModel>,
+  ): Promise<HttpResponse> {
     try {
       const account = await this.addAccount.add(httpRequest.body);
       return ok(account);

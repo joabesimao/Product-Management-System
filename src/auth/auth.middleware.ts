@@ -5,26 +5,25 @@ import {
 } from '@nestjs/common';
 
 import { JwtService } from '@nestjs/jwt';
+import type { NextFunction, Request, Response } from 'express';
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
   constructor(private readonly jwtService: JwtService) {}
 
-  use(req: any, res: any, next: () => void) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
+  use(req: Request, _res: Response, next: NextFunction) {
     const authHeader = req.headers.authorization;
     if (!authHeader) {
       throw new UnauthorizedException('Token não fornecido');
     }
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      const token = this.jwtService.verify(authHeader);
+      const token = this.jwtService.verify<Record<string, unknown>>(authHeader);
       if (!token) {
         // Exemplo simples
         throw new UnauthorizedException('Token inválido');
       }
-    } catch (_) {
+    } catch {
       throw new UnauthorizedException('Token inválido');
     }
 

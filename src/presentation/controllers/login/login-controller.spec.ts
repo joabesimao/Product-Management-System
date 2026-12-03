@@ -1,10 +1,6 @@
 import { LoginController } from './login-controller';
 import { serverError, unauthorized, ok } from '../../helpers/http/http-helper';
-import { HttpRequest, HttpResponse } from '../../protocols/http/http';
-import {
-  Authentication,
-  AuthenticationModel,
-} from '../../../domain/usecases/authentication/authentication';
+import { Authentication } from '../../../domain/usecases/authentication/authentication';
 
 interface SutTypes {
   sut: LoginController;
@@ -13,8 +9,8 @@ interface SutTypes {
 
 const makeAuthenticationStub = (): Authentication => {
   class AuthenticationStub implements Authentication {
-    async auth(authentication: AuthenticationModel): Promise<string> {
-      return 'any_token';
+    auth(): Promise<string> {
+      return Promise.resolve('any_token');
     }
   }
   return new AuthenticationStub();
@@ -49,9 +45,7 @@ describe('Login Controller', () => {
 
   test('Should return 401 if invalid credentials are provided', async () => {
     const { sut, authenticationStub } = makeSut();
-    jest
-      .spyOn(authenticationStub, 'auth')
-      .mockReturnValueOnce(new Promise((resolve) => resolve(null as any)));
+    jest.spyOn(authenticationStub, 'auth').mockResolvedValueOnce(null);
     const httpRequest = {
       body: {
         email: 'any_email@email.com',

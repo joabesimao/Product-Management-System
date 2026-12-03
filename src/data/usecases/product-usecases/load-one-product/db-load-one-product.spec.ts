@@ -19,7 +19,7 @@ const makeOneProduct = (): Product => ({
 
 const makeOneProductRepository = (): LoadOneProductRepository => {
   class LoadOneProductRepositoryStub implements LoadOneProductRepository {
-    async loadOne(id: number): Promise<Product> {
+    async loadOne(): Promise<Product> {
       return new Promise((resolve) => resolve(makeOneProduct()));
     }
   }

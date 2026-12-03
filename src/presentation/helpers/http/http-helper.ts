@@ -8,9 +8,9 @@ export const badRequest = (error: Error): HttpResponse => ({
   body: error,
 });
 
-export const serverError = (error: Error): HttpResponse => ({
+export const serverError = (error: unknown): HttpResponse => ({
   statusCode: 500,
-  body: new ServerError(error.stack as string),
+  body: new ServerError(error instanceof Error ? error.stack : undefined),
 });
 
 export const unauthorized = (): HttpResponse => ({
