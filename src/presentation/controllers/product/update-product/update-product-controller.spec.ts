@@ -1,6 +1,7 @@
 import { UpdateProductController } from './update-product-controller';
 import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
+import { NotFoundError } from '../../../../shared/errors';
 import { Product } from '../../../../domain/models/product/product';
 import { UpdateProduct } from '../../../../domain/usecases/product/update-product/update-product';
 
@@ -63,5 +64,14 @@ describe('UpdateProduct Controller', () => {
     const { sut } = makeSut();
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(ok(makeFakeProduct()));
+  });
+
+  test('Should rethrow domain errors', async () => {
+    const { sut, updateProductStub } = makeSut();
+    jest
+      .spyOn(updateProductStub, 'update')
+      .mockRejectedValueOnce(new NotFoundError('Product'));
+
+    await expect(sut.handle(makeFakeRequest())).rejects.toThrow(NotFoundError);
   });
 });

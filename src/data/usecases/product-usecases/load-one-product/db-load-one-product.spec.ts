@@ -1,4 +1,5 @@
 import { DbLoadOneProduct } from './db-load-one-product';
+import { NotFoundError } from '../../../../shared/errors';
 import { Product } from '../../../../domain/models/product/product';
 import { LoadOneProductRepository } from '../../../protocols/db/product/load-one-product';
 
@@ -49,6 +50,15 @@ describe('DbLoadOneProduct Usecase', () => {
     const { sut } = makeSut();
     const product = await sut.loadOne(id);
     expect(product).toEqual(makeOneProduct());
+  });
+
+  test('Should throw NotFoundError if the product does not exist', async () => {
+    const { sut, loadOneProductRepositoryStub } = makeSut();
+    jest
+      .spyOn(loadOneProductRepositoryStub, 'loadOne')
+      .mockResolvedValueOnce(null);
+
+    await expect(sut.loadOne(id)).rejects.toThrow(NotFoundError);
   });
 
   test('Should throw if LoadOneProductRepository throws', async () => {

@@ -1,4 +1,5 @@
 import { DeleteProductById } from '../../../../domain/usecases/product/delete-product/delete-product';
+import { DomainError } from '../../../../shared/errors';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { Controller } from '../../../protocols/controller/controller';
 import {
@@ -17,6 +18,7 @@ export class DeleteteProductController implements Controller {
       );
       return ok(deleteProduct);
     } catch (error) {
+      if (error instanceof DomainError) throw error;
       return serverError(error);
     }
   }

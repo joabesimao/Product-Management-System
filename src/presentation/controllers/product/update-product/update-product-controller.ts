@@ -1,5 +1,6 @@
 import { ProductModel } from '../../../../domain/models/product/product';
 import { UpdateProduct } from '../../../../domain/usecases/product/update-product/update-product';
+import { DomainError } from '../../../../shared/errors';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { Controller } from '../../../protocols/controller/controller';
 import {
@@ -19,6 +20,7 @@ export class UpdateProductController implements Controller {
       );
       return ok(updateProduct);
     } catch (error) {
+      if (error instanceof DomainError) throw error;
       return serverError(error);
     }
   }

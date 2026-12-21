@@ -1,4 +1,5 @@
 import { LoadProductById } from '../../../../domain/usecases/product/load-one-product/load-one-product';
+import { DomainError } from '../../../../shared/errors';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { Controller } from '../../../protocols/controller/controller';
 import { HttpRequest, HttpResponse } from '../../../protocols/http/http';
@@ -13,6 +14,7 @@ export class LoadOneProductController implements Controller {
       );
       return ok(loadOneProduct);
     } catch (error) {
+      if (error instanceof DomainError) throw error;
       return serverError(error);
     }
   }

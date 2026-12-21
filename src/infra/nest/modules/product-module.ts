@@ -123,7 +123,7 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
       useFactory: (loadOneProduct: LoadProductById) => {
         return new LoadOneProductController(loadOneProduct);
       },
-      inject: [LoadOneProductRepositoryToken],
+      inject: [LoadOneProductToken],
     },
     {
       provide: UpdateProductController,
