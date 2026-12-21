@@ -5,13 +5,16 @@ import {
   HttpCode,
 } from '@nestjs/common';
 
-import type { AuthenticationModel } from '../../../domain/usecases/authentication/authentication';
-import type { AddAccountModel } from '../../../domain/usecases/signup/add-account';
 import { LoginController } from '../../../presentation/controllers/login/login-controller';
 import { SignupController } from '../../../presentation/controllers/signup/account';
+import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
 import { NestRouteAdapter } from '../adapters/nest-route-adapter';
-import { JoiValidationPipe } from '../../pipes/joi-validation-pipe';
-import { loginSchema, signupSchema } from '../../pipes/validations';
+import {
+  loginSchema,
+  signupSchema,
+  type LoginInput,
+  type SignupInput,
+} from '../schemas/auth.schema';
 
 @NestController('auth')
 export class AuthController {
@@ -22,12 +25,12 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(200)
-  login(@Body(new JoiValidationPipe(loginSchema)) body: AuthenticationModel) {
+  login(@Body(new ZodValidationPipe(loginSchema)) body: LoginInput) {
     return NestRouteAdapter.adapt(this.loginController, { body });
   }
 
   @Post('signup')
-  signup(@Body(new JoiValidationPipe(signupSchema)) body: AddAccountModel) {
+  signup(@Body(new ZodValidationPipe(signupSchema)) body: SignupInput) {
     return NestRouteAdapter.adapt(this.signupController, { body });
   }
 }
