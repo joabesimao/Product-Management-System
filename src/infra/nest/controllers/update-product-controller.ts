@@ -1,5 +1,6 @@
 import { Body, Controller, Param, Put } from '@nestjs/common';
 import { UpdateProductController } from '../../../presentation/controllers/product/update-product/update-product-controller';
+import { ParseIdPipe } from '../../../shared/pipes/parse-id.pipe';
 import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
 import { NestRouteAdapter } from '../adapters/nest-route-adapter';
 import {
@@ -15,11 +16,11 @@ export class UpdateProductNestController {
 
   @Put(':id')
   updateProduct(
-    @Param('id') id: string,
+    @Param('id', ParseIdPipe) id: number,
     @Body(new ZodValidationPipe(updateProductSchema)) body: UpdateProductInput,
   ) {
     return NestRouteAdapter.adapt(this.updateProductController, {
-      body: { ...body, id: Number(id) },
+      body: { ...body, id },
     });
   }
 }
