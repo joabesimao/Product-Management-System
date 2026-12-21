@@ -1,10 +1,11 @@
-import { Controller, Post, Body } from '@nestjs/common';
-import { NestRouteAdapter } from '../adapters/nest-route-adapter';
+import { Body, Controller, Post } from '@nestjs/common';
 import { AddProductController } from '../../../presentation/controllers/product/add-product/add-product-controller';
-
-import type { AddProductModel } from '../../../domain/usecases/product/add-product/add-product';
-import { JoiValidationPipe } from '../../pipes/joi-validation-pipe';
-import { productSchema } from '../../pipes/validations';
+import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
+import { NestRouteAdapter } from '../adapters/nest-route-adapter';
+import {
+  createProductSchema,
+  type CreateProductInput,
+} from '../schemas/product.schema';
 
 @Controller('products')
 export class AddProductNestController {
@@ -12,7 +13,7 @@ export class AddProductNestController {
 
   @Post()
   addProduct(
-    @Body(new JoiValidationPipe(productSchema)) body: AddProductModel,
+    @Body(new ZodValidationPipe(createProductSchema)) body: CreateProductInput,
   ) {
     return NestRouteAdapter.adapt(this.addProductController, { body });
   }
