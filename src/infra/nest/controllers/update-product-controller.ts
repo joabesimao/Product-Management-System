@@ -1,8 +1,11 @@
-import { Controller, Body, Put, Param } from '@nestjs/common';
-import { NestRouteAdapter } from '../adapters/nest-route-adapter';
-
-import type { UpdateProduct } from '../../../domain/usecases/product/update-product/update-product';
+import { Body, Controller, Param, Put } from '@nestjs/common';
 import { UpdateProductController } from '../../../presentation/controllers/product/update-product/update-product-controller';
+import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
+import { NestRouteAdapter } from '../adapters/nest-route-adapter';
+import {
+  updateProductSchema,
+  type UpdateProductInput,
+} from '../schemas/product.schema';
 
 @Controller('products')
 export class UpdateProductNestController {
@@ -11,7 +14,10 @@ export class UpdateProductNestController {
   ) {}
 
   @Put(':id')
-  updateProduct(@Param('id') id: string, @Body() body: UpdateProduct) {
+  updateProduct(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(updateProductSchema)) body: UpdateProductInput,
+  ) {
     return NestRouteAdapter.adapt(this.updateProductController, {
       body: { ...body, id: Number(id) },
     });
