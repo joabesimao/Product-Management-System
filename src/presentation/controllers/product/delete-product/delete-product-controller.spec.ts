@@ -1,6 +1,7 @@
 import { DeleteteProductController } from './delete-product-controller';
 import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
+import { NotFoundError } from '../../../../shared/errors';
 import { DeleteProductById } from '../../../../domain/usecases/product/delete-product/delete-product';
 
 const makeFakeRequest = (): HttpRequestWithBody<{ id: number }> => ({
@@ -49,5 +50,14 @@ describe('DeleteProduct Controller', () => {
     const { sut } = makeSut();
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(ok('Deletado com Sucesso!'));
+  });
+
+  test('Should rethrow domain errors', async () => {
+    const { sut, deleteProductStub } = makeSut();
+    jest
+      .spyOn(deleteProductStub, 'delete')
+      .mockRejectedValueOnce(new NotFoundError('Product'));
+
+    await expect(sut.handle(makeFakeRequest())).rejects.toThrow(NotFoundError);
   });
 });

@@ -1,4 +1,5 @@
 import { DbUpdateProduct } from './db-update-product';
+import { NotFoundError } from '../../../../shared/errors';
 import { Product } from '../../../../domain/models/product/product';
 import { UpdateProductRepository } from '../../../protocols/db/product/update-product';
 
@@ -57,6 +58,17 @@ describe('DbUpdateProduct Usecase', () => {
     const { sut } = makeSut();
     const product = await sut.update(id, makeOneProduct());
     expect(product).toEqual(makeOneProduct());
+  });
+
+  test('Should throw NotFoundError if the product does not exist', async () => {
+    const { sut, updateProductRepositoryStub } = makeSut();
+    jest
+      .spyOn(updateProductRepositoryStub, 'update')
+      .mockResolvedValueOnce(null);
+
+    await expect(sut.update(id, makeOneProduct())).rejects.toThrow(
+      NotFoundError,
+    );
   });
 
   test('Should throw if UpdateProductRepository throws', async () => {

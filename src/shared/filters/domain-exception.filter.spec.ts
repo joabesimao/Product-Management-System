@@ -1,0 +1,48 @@
+import { ArgumentsHost } from '@nestjs/common';
+import { DomainError, NotFoundError } from '../errors';
+import { DomainExceptionFilter } from './domain-exception.filter';
+
+class UnmappedError extends DomainError {
+  constructor() {
+    super('unmapped');
+  }
+}
+
+const makeHost = () => {
+  const json = jest.fn();
+  const status = jest.fn().mockReturnValue({ json });
+  const host = {
+    switchToHttp: () => ({ getResponse: () => ({ status }) }),
+  } as unknown as ArgumentsHost;
+  return { host, status, json };
+};
+
+describe('DomainExceptionFilter', () => {
+  const sut = new DomainExceptionFilter();
+
+  it('responds 404 for NotFoundError', () => {
+    const { host, status, json } = makeHost();
+
+    sut.catch(new NotFoundError('Product'), host);
+
+    expect(status).toHaveBeenCalledWith(404);
+    expect(json).toHaveBeenCalledWith({
+      statusCode: 404,
+      error: 'NotFoundError',
+      message: 'Product not found',
+    });
+  });
+
+  it('responds 400 for an unmapped domain error', () => {
+    const { host, status, json } = makeHost();
+
+    sut.catch(new UnmappedError(), host);
+
+    expect(status).toHaveBeenCalledWith(400);
+    expect(json).toHaveBeenCalledWith({
+      statusCode: 400,
+      error: 'UnmappedError',
+      message: 'unmapped',
+    });
+  });
+});

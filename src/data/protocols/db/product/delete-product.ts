@@ -1,5 +1,5 @@
 export interface DeleteProductRepository {
-  delete(id: number): Promise<string>;
+  delete(id: number): Promise<boolean>;
 }
 
 export const DeleteProductRepositoryToken = 'DeleteProductRepositoryToken';

@@ -1,6 +1,7 @@
 import { LoadOneProductController } from './load-one-product-controller';
 import { HttpRequest } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
+import { NotFoundError } from '../../../../shared/errors';
 import { Product } from '../../../../domain/models/product/product';
 import { LoadProductById } from '../../../../domain/usecases/product/load-one-product/load-one-product';
 
@@ -66,5 +67,14 @@ describe('LoadOneProduct Controller', () => {
     const { sut } = makeSut();
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(ok(makeFakeProduct()));
+  });
+
+  test('Should rethrow domain errors', async () => {
+    const { sut, loadOneProductStub } = makeSut();
+    jest
+      .spyOn(loadOneProductStub, 'loadOne')
+      .mockRejectedValueOnce(new NotFoundError('Product'));
+
+    await expect(sut.handle(makeFakeRequest())).rejects.toThrow(NotFoundError);
   });
 });
