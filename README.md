@@ -1,6 +1,6 @@
 # Product Management System
 
-API REST desenvolvida com Node.js + NestJS + TypeScript, seguindo Clean Architecture, utilizando Prisma ORM com PostgreSQL, autenticação com JWT, criptografia com bcrypt e validação de dados com Joi.
+API REST desenvolvida com Node.js + NestJS + TypeScript, seguindo Clean Architecture, utilizando Prisma ORM com PostgreSQL, autenticação com JWT, criptografia com bcrypt e validação de dados com Zod.
 
 Projeto focado em boas práticas de arquitetura, separação de responsabilidades e escalabilidade.
 
@@ -175,13 +175,14 @@ CRUD completo de produtos.
 
 ## 🧪 Validação
 
-A validação dos dados é feita com **Joi**, usando Pipes customizados no NestJS.
+A validação dos dados é feita com **Zod**, pelo `ZodValidationPipe` (`src/shared/pipes`) e pelos schemas em `src/infra/nest/schemas`.
 
 Exemplo:
 
 - Email obrigatório
 - Senha mínima
 - Campos desconhecidos removidos
+- Tipos não são convertidos (ex.: `"10"` não vira `10`)
 
 ## 🗄️ Banco de Dados
 
@@ -302,7 +303,7 @@ Neste projeto foram usadas as seguintes tecnologias
 
 - bcrypt
 
-- Joi (validação)
+- Zod (validação)
 
 ![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white) ![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white) ![Jest](https://img.shields.io/badge/-jest-%23C21325?style=for-the-badge&logo=jest&logoColor=white) ![ESLint](https://img.shields.io/badge/ESLint-4B3263?style=for-the-badge&logo=eslint&logoColor=white) ![Visual Studio Code](https://img.shields.io/badge/VisualStudioCode-0078d7.svg?style=for-the-badge&logo=visual-studio-code&logoColor=white)
 
