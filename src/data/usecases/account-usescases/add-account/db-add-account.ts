@@ -11,8 +11,8 @@ import { AccountPostgresRepository } from '../../../../infra/db/postgres/reposit
 @Injectable()
 export class DbAddAccount implements AddAccount {
   constructor(
-    private readonly hasher: BcryptHasher, // ✅ classe
-    private readonly addAccountRepository: AccountPostgresRepository, // ✅ classe
+    private readonly hasher: BcryptHasher,
+    private readonly addAccountRepository: AccountPostgresRepository,
   ) {}
 
   async add(data: AddAccountModel): Promise<PublicAccountModel> {
