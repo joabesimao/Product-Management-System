@@ -1,7 +1,7 @@
-import { Controller, Body, Get, Param } from '@nestjs/common';
-import { NestRouteAdapter } from '../adapters/nest-route-adapter';
-
+import { Controller, Get, Param } from '@nestjs/common';
 import { LoadOneProductController } from '../../../presentation/controllers/product/load-one-product/load-one-product-controller';
+import { ParseIdPipe } from '../../../shared/pipes/parse-id.pipe';
+import { NestRouteAdapter } from '../adapters/nest-route-adapter';
 
 @Controller('products')
 export class LoadOneProductNestController {
@@ -10,9 +10,9 @@ export class LoadOneProductNestController {
   ) {}
 
   @Get(':id')
-  loadOneProduct(@Param('id') id: string) {
+  loadOneProduct(@Param('id', ParseIdPipe) id: number) {
     return NestRouteAdapter.adapt(this.loadOneProductController, {
-      params: { id: Number(id) },
+      params: { id },
     });
   }
 }

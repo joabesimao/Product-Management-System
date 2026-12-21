@@ -1,7 +1,7 @@
-import { Controller, Body, Delete, Param } from '@nestjs/common';
-import { NestRouteAdapter } from '../adapters/nest-route-adapter';
-
+import { Controller, Delete, Param } from '@nestjs/common';
 import { DeleteteProductController } from '../../../presentation/controllers/product/delete-product/delete-product-controller';
+import { ParseIdPipe } from '../../../shared/pipes/parse-id.pipe';
+import { NestRouteAdapter } from '../adapters/nest-route-adapter';
 
 @Controller('products')
 export class DeleteProductNestController {
@@ -10,9 +10,9 @@ export class DeleteProductNestController {
   ) {}
 
   @Delete(':id')
-  deleteProduct(@Param('id') id: string) {
+  deleteProduct(@Param('id', ParseIdPipe) id: number) {
     return NestRouteAdapter.adapt(this.deleteProductController, {
-      body: { id: Number(id) },
+      body: { id },
     });
   }
 }
