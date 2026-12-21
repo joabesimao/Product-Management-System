@@ -25,17 +25,11 @@ import { LoginController } from '../../../presentation/controllers/login/login-c
   controllers: [AuthController],
   providers: [
     PrismaService,
-
-    // infra
     AccountPostgresRepository,
     BcryptHasher,
     BcryptComparer,
-
-    // use cases
     DbAddAccount,
     DbAuthentication,
-
-    // clean controllers
     SignupController,
     LoginController,
   ],

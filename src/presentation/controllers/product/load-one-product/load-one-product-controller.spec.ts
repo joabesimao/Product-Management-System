@@ -1,11 +1,11 @@
 import { LoadOneProductController } from './load-one-product-controller';
-import { HttpRequest } from '../../../protocols/http/http';
+import { HttpRequestWithParams } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { NotFoundError } from '../../../../shared/errors';
 import { Product } from '../../../../domain/models/product/product';
 import { LoadProductById } from '../../../../domain/usecases/product/load-one-product/load-one-product';
 
-const makeFakeRequest = (): HttpRequest => ({
+const makeFakeRequest = (): HttpRequestWithParams<{ id: number }> => ({
   body: makeFakeProduct(),
   params: {
     id: 7,

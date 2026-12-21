@@ -1,5 +1,3 @@
-// src/infra/nest/modules/products.module.ts
-
 import { Module } from '@nestjs/common';
 
 import {
@@ -54,10 +52,7 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
 @Module({
   imports: [PrismaModule],
   providers: [
-    // Repositório concreto
     ProductPostgresRepository,
-
-    // Usecases
     {
       provide: AddProductToken,
       useClass: DbAddProduct,
@@ -79,8 +74,6 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
       provide: UpdateProductToken,
       useClass: DbUpdateProduct,
     },
-
-    // Repositórios via interface/token
     {
       provide: AddProductRepositoryToken,
       useExisting: ProductPostgresRepository,
@@ -101,8 +94,6 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
       provide: DeleteProductRepositoryToken,
       useExisting: ProductPostgresRepository,
     },
-
-    // Controllers PUROS via factory
     {
       provide: AddProductController,
       useFactory: (addProduct: AddProduct) => {

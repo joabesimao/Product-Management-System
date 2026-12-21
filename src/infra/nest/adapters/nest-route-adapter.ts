@@ -9,16 +9,7 @@ export class NestRouteAdapter {
   private static readonly logger = new Logger(NestRouteAdapter.name);
 
   static async adapt(controller: Controller, request: HttpRequest) {
-    const httpRequest: HttpRequest = {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      body: request.body,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      params: request.params,
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-      query: request.query,
-    };
-
-    const httpResponse = await controller.handle(httpRequest);
+    const httpResponse = await controller.handle(request);
 
     if (httpResponse.statusCode >= 500) {
       NestRouteAdapter.logServerError(httpResponse);
