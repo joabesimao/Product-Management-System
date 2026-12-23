@@ -2,6 +2,7 @@ import {
   AddProduct,
   AddProductModel,
 } from '../../../../domain/usecases/product/add-product/add-product';
+import { DomainError } from '../../../../shared/errors';
 import { ok, serverError } from '../../../helpers/http/http-helper';
 import { Controller } from '../../../protocols/controller/controller';
 import {
@@ -19,6 +20,7 @@ export class AddProductController implements Controller {
 
       return ok(addNewProduct);
     } catch (error) {
+      if (error instanceof DomainError) throw error;
       return serverError(error);
     }
   }

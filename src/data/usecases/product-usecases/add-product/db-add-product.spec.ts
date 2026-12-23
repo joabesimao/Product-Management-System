@@ -1,4 +1,5 @@
 import { DbAddProduct } from './db-add-product';
+import { InvalidPriceError } from '../../../../shared/errors';
 import { AddProductRepository } from '../../../protocols/db/product/add-product';
 import {
   Product,
@@ -67,6 +68,29 @@ describe('DbAddProduct Usecase', () => {
     const product = await sut.add(makeAddProduct());
     expect(product).toEqual(makeProduct());
   });
+
+  test('Should add an out of stock product', async () => {
+    const { sut, addProductRepositoryStub } = makeSut();
+    const addSpy = jest.spyOn(addProductRepositoryStub, 'add');
+    const product = { ...makeAddProduct(), stock: 0 };
+
+    await sut.add(product);
+
+    expect(addSpy).toHaveBeenCalledWith(product);
+  });
+
+  test.each([0, -1])(
+    'Should reject price %p without calling the repository',
+    async (price) => {
+      const { sut, addProductRepositoryStub } = makeSut();
+      const addSpy = jest.spyOn(addProductRepositoryStub, 'add');
+
+      await expect(sut.add({ ...makeAddProduct(), price })).rejects.toThrow(
+        InvalidPriceError,
+      );
+      expect(addSpy).not.toHaveBeenCalled();
+    },
+  );
 
   test('Should throw if AddProductRepository throws', async () => {
     const { sut, addProductRepositoryStub } = makeSut();
