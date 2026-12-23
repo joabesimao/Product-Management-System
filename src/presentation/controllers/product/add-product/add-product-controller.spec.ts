@@ -1,6 +1,7 @@
 import { AddProductController } from './add-product-controller';
 import { HttpRequestWithBody } from '../../../protocols/http/http';
 import { ok, serverError } from '../../../helpers/http/http-helper';
+import { InvalidPriceError } from '../../../../shared/errors';
 
 import {
   Product,
@@ -77,5 +78,16 @@ describe('AddProduct Controller', () => {
     const { sut } = makeSut();
     const httpResponse = await sut.handle(makeFakeRequest());
     expect(httpResponse).toEqual(ok(makeFakeProduct()));
+  });
+
+  test('Should rethrow domain errors', async () => {
+    const { sut, addProductStub } = makeSut();
+    jest
+      .spyOn(addProductStub, 'add')
+      .mockRejectedValueOnce(new InvalidPriceError());
+
+    await expect(sut.handle(makeFakeRequest())).rejects.toThrow(
+      InvalidPriceError,
+    );
   });
 });
