@@ -5,6 +5,7 @@ import {
   DeleteProductRepositoryToken,
   LoadAllProductRepositoryToken,
   LoadOneProductRepositoryToken,
+  UpdateProductRepositoryToken,
 } from 'src/data/protocols/db/product';
 
 import { AddProductController } from '../../../presentation/controllers/product/add-product/add-product-controller';
@@ -91,7 +92,7 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
       useExisting: ProductPostgresRepository,
     },
     {
-      provide: DeleteProductRepositoryToken,
+      provide: UpdateProductRepositoryToken,
       useExisting: ProductPostgresRepository,
     },
     {
