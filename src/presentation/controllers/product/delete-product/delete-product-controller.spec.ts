@@ -1,6 +1,6 @@
 import { DeleteteProductController } from './delete-product-controller';
 import { HttpRequestWithBody } from '../../../protocols/http/http';
-import { ok, serverError } from '../../../helpers/http/http-helper';
+import { noContent, serverError } from '../../../helpers/http/http-helper';
 import { NotFoundError } from '../../../../shared/errors';
 import { DeleteProductById } from '../../../../domain/usecases/product/delete-product/delete-product';
 
@@ -14,8 +14,8 @@ interface SutTypes {
 }
 const makeDeleteProductStub = (): DeleteProductById => {
   class DeleteProductStub implements DeleteProductById {
-    async delete(): Promise<string> {
-      return new Promise((resolve) => resolve('Deletado com Sucesso!'));
+    async delete(): Promise<void> {
+      return Promise.resolve();
     }
   }
   return new DeleteProductStub();
@@ -46,10 +46,10 @@ describe('DeleteProduct Controller', () => {
     expect(httpResponse).toEqual(serverError(new Error()));
   });
 
-  test('Should delete one Product and return 200 on sucess', async () => {
+  test('Should delete one Product and return 204 on success', async () => {
     const { sut } = makeSut();
     const httpResponse = await sut.handle(makeFakeRequest());
-    expect(httpResponse).toEqual(ok('Deletado com Sucesso!'));
+    expect(httpResponse).toEqual(noContent());
   });
 
   test('Should rethrow domain errors', async () => {

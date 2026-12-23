@@ -173,6 +173,8 @@ CRUD completo de produtos.
 | PUT    | `/products/:id` | Atualizar produto |
 | DELETE | `/products/:id` | Remover produto   |
 
+O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
+
 ## 🧪 Validação
 
 A validação dos dados é feita com **Zod**, pelo `ZodValidationPipe` (`src/shared/pipes`) e pelos schemas em `src/infra/nest/schemas`.
