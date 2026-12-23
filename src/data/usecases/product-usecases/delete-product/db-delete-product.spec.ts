@@ -37,8 +37,7 @@ describe('DbDeleteProduct Usecase', () => {
 
   test('Should delete one product on success', async () => {
     const { sut } = makeSut();
-    const product = await sut.delete(id);
-    expect(product).toEqual('Product deleted successfully');
+    await expect(sut.delete(id)).resolves.toBeUndefined();
   });
 
   test('Should throw NotFoundError if the product does not exist', async () => {

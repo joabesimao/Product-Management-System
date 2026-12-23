@@ -9,11 +9,10 @@ export class DbDeleteProduct implements DeleteProductById {
     @Inject(product.DeleteProductRepositoryToken)
     private readonly deleteProductRepository: product.DeleteProductRepository,
   ) {}
-  async delete(id: number): Promise<string> {
+  async delete(id: number): Promise<void> {
     const deleted = await this.deleteProductRepository.delete(id);
     if (!deleted) {
       throw new NotFoundError('Product');
     }
-    return 'Product deleted successfully';
   }
 }
