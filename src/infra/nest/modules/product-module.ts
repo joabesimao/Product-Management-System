@@ -6,75 +6,31 @@ import {
   LoadAllProductRepositoryToken,
   LoadOneProductRepositoryToken,
   UpdateProductRepositoryToken,
-} from 'src/data/protocols/db/product';
-
-import { AddProductController } from '../../../presentation/controllers/product/add-product/add-product-controller';
-import { LoadAllProductController } from '../../../presentation/controllers/product/load-all-product/load-all-product-controller';
-
-import {
-  AddProduct,
-  AddProductToken,
-} from 'src/domain/usecases/product/add-product/add-product';
-import {
-  LoadAllProduct,
-  LoadAllProductToken,
-} from 'src/domain/usecases/product/load-all-product/load-all-product';
-
+} from '../../../data/protocols/db/product';
 import { DbAddProduct } from '../../../data/usecases/product-usecases/add-product/db-add-product';
-import { DbLoadAllProduct } from '../../../data/usecases/product-usecases/load-all-product/db-load-all-product';
-
-import { AddProductNestController } from '../controllers/add-product-controller';
-import { LoadAllProductNestController } from '../controllers/load-all-product-controller';
-
-import { ProductPostgresRepository } from '../../db/postgres/repositories/product-postgres-repository';
-import { PrismaModule } from './prisma-module';
-import {
-  DeleteProductById,
-  DeleteProductToken,
-} from '../../../domain/usecases/product/delete-product/delete-product';
-import {
-  LoadOneProductToken,
-  LoadProductById,
-} from '../../../domain/usecases/product/load-one-product/load-one-product';
 import { DbDeleteProduct } from '../../../data/usecases/product-usecases/delete-product/db-delete-product';
+import { DbLoadAllProduct } from '../../../data/usecases/product-usecases/load-all-product/db-load-all-product';
 import { DbLoadOneProduct } from '../../../data/usecases/product-usecases/load-one-product/db-load-one-product';
 import { DbUpdateProduct } from '../../../data/usecases/product-usecases/update-product/db-update-product';
-import { LoadOneProductController } from '../../../presentation/controllers/product/load-one-product/load-one-product-controller';
-import { UpdateProductController } from '../../../presentation/controllers/product/update-product/update-product-controller';
-import { UpdateProductNestController } from '../controllers/update-product-controller';
-import {
-  UpdateProduct,
-  UpdateProductToken,
-} from '../../../domain/usecases/product/update-product/update-product';
-import { DeleteteProductController } from '../../../presentation/controllers/product/delete-product/delete-product-controller';
-import { LoadOneProductNestController } from '../controllers/load-one-product-controller';
-import { DeleteProductNestController } from '../controllers/delete-product-controller';
+import { AddProductToken } from '../../../domain/usecases/product/add-product/add-product';
+import { DeleteProductToken } from '../../../domain/usecases/product/delete-product/delete-product';
+import { LoadAllProductToken } from '../../../domain/usecases/product/load-all-product/load-all-product';
+import { LoadOneProductToken } from '../../../domain/usecases/product/load-one-product/load-one-product';
+import { UpdateProductToken } from '../../../domain/usecases/product/update-product/update-product';
+import { ProductsController } from '../../../modules/products/http/products.controller';
+import { ProductPostgresRepository } from '../../db/postgres/repositories/product-postgres-repository';
+import { PrismaModule } from './prisma-module';
 
 @Module({
   imports: [PrismaModule],
+  controllers: [ProductsController],
   providers: [
     ProductPostgresRepository,
-    {
-      provide: AddProductToken,
-      useClass: DbAddProduct,
-    },
-    {
-      provide: LoadAllProductToken,
-      useClass: DbLoadAllProduct,
-    },
-
-    {
-      provide: DeleteProductToken,
-      useClass: DbDeleteProduct,
-    },
-    {
-      provide: LoadOneProductToken,
-      useClass: DbLoadOneProduct,
-    },
-    {
-      provide: UpdateProductToken,
-      useClass: DbUpdateProduct,
-    },
+    { provide: AddProductToken, useClass: DbAddProduct },
+    { provide: LoadAllProductToken, useClass: DbLoadAllProduct },
+    { provide: LoadOneProductToken, useClass: DbLoadOneProduct },
+    { provide: UpdateProductToken, useClass: DbUpdateProduct },
+    { provide: DeleteProductToken, useClass: DbDeleteProduct },
     {
       provide: AddProductRepositoryToken,
       useExisting: ProductPostgresRepository,
@@ -88,57 +44,13 @@ import { DeleteProductNestController } from '../controllers/delete-product-contr
       useExisting: ProductPostgresRepository,
     },
     {
-      provide: DeleteProductRepositoryToken,
-      useExisting: ProductPostgresRepository,
-    },
-    {
       provide: UpdateProductRepositoryToken,
       useExisting: ProductPostgresRepository,
     },
     {
-      provide: AddProductController,
-      useFactory: (addProduct: AddProduct) => {
-        return new AddProductController(addProduct);
-      },
-      inject: [AddProductToken],
+      provide: DeleteProductRepositoryToken,
+      useExisting: ProductPostgresRepository,
     },
-
-    {
-      provide: LoadAllProductController,
-      useFactory: (loadAllProduct: LoadAllProduct) => {
-        return new LoadAllProductController(loadAllProduct);
-      },
-      inject: [LoadAllProductToken],
-    },
-    {
-      provide: LoadOneProductController,
-      useFactory: (loadOneProduct: LoadProductById) => {
-        return new LoadOneProductController(loadOneProduct);
-      },
-      inject: [LoadOneProductToken],
-    },
-    {
-      provide: UpdateProductController,
-      useFactory: (updateProduct: UpdateProduct) => {
-        return new UpdateProductController(updateProduct);
-      },
-      inject: [UpdateProductToken],
-    },
-    {
-      provide: DeleteteProductController,
-      useFactory: (deleteProduct: DeleteProductById) => {
-        return new DeleteteProductController(deleteProduct);
-      },
-      inject: [DeleteProductToken],
-    },
-  ],
-
-  controllers: [
-    AddProductNestController,
-    LoadAllProductNestController,
-    LoadOneProductNestController,
-    UpdateProductNestController,
-    DeleteProductNestController,
   ],
 })
 export class ProductsModule {}
