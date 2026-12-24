@@ -10,33 +10,33 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import type { Product } from '../../../domain/models/product/product';
+import type { Product } from '../domain/product';
 import {
   AddProductToken,
   type AddProduct,
-} from '../../../domain/usecases/product/add-product/add-product';
+} from '../domain/usecases/add-product';
 import {
   DeleteProductToken,
   type DeleteProductById,
-} from '../../../domain/usecases/product/delete-product/delete-product';
+} from '../domain/usecases/delete-product';
 import {
   LoadAllProductToken,
   type LoadAllProduct,
-} from '../../../domain/usecases/product/load-all-product/load-all-product';
+} from '../domain/usecases/load-all-product';
 import {
   LoadOneProductToken,
   type LoadProductById,
-} from '../../../domain/usecases/product/load-one-product/load-one-product';
+} from '../domain/usecases/load-one-product';
 import {
   UpdateProductToken,
   type UpdateProduct,
-} from '../../../domain/usecases/product/update-product/update-product';
+} from '../domain/usecases/update-product';
 import {
   createProductSchema,
   updateProductSchema,
   type CreateProductInput,
   type UpdateProductInput,
-} from '../../../infra/nest/schemas/product.schema';
+} from './product.schema';
 import { ParseIdPipe } from '../../../shared/pipes/parse-id.pipe';
 import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
 

@@ -1,7 +1,7 @@
 import { DbLoadOneProduct } from './db-load-one-product';
-import { NotFoundError } from '../../../../shared/errors';
-import { Product } from '../../../../domain/models/product/product';
-import { LoadOneProductRepository } from '../../../protocols/db/product/load-one-product';
+import { NotFoundError } from '../../../shared/errors';
+import { Product } from '../domain/product';
+import { LoadOneProductRepository } from '../domain/repositories/load-one-product';
 
 interface SutTypes {
   sut: DbLoadOneProduct;

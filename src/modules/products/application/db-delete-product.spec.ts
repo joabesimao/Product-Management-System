@@ -1,6 +1,6 @@
 import { DbDeleteProduct } from './db-delete-product';
-import { NotFoundError } from '../../../../shared/errors';
-import { DeleteProductRepository } from '../../../protocols/db/product/delete-product';
+import { NotFoundError } from '../../../shared/errors';
+import { DeleteProductRepository } from '../domain/repositories/delete-product';
 
 interface SutTypes {
   sut: DbDeleteProduct;

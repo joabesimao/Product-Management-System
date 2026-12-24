@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma-service';
+import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import { ProductPostgresRepository } from './product-postgres-repository';
 
 const product = {

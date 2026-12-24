@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { Product } from '../../../../domain/models/product/product';
-import { LoadProductById } from '../../../../domain/usecases/product/load-one-product/load-one-product';
-import { NotFoundError } from '../../../../shared/errors';
-import * as product from '../../../protocols/db/product';
+import { Product } from '../domain/product';
+import { LoadProductById } from '../domain/usecases/load-one-product';
+import { NotFoundError } from '../../../shared/errors';
+import * as product from '../domain/repositories';
 @Injectable()
 export class DbLoadOneProduct implements LoadProductById {
   constructor(

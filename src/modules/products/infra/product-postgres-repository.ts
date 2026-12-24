@@ -1,4 +1,4 @@
-import { PrismaService } from '../../../db/prisma/prisma-service';
+import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 
 import {
   AddProductRepository,
@@ -6,9 +6,9 @@ import {
   LoadAllProductRepository,
   LoadOneProductRepository,
   UpdateProductRepository,
-} from '../../../../data/protocols/db/product';
-import { Product } from '../../../../domain/models/product/product';
-import { AddProductModel } from '../../../../domain/usecases/product/add-product/add-product';
+} from '../domain/repositories';
+import { Product } from '../domain/product';
+import { AddProductModel } from '../domain/usecases/add-product';
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 
