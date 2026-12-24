@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common/decorators/core/injectable.decorator';
-import { Product } from '../../../../domain/models/product/product';
-import { LoadAllProduct } from '../../../../domain/usecases/product/load-all-product/load-all-product';
-import * as product from '../../../protocols/db/product';
+import { Product } from '../domain/product';
+import { LoadAllProduct } from '../domain/usecases/load-all-product';
+import * as product from '../domain/repositories';
 import { Inject } from '@nestjs/common';
 @Injectable()
 export class DbLoadAllProduct implements LoadAllProduct {

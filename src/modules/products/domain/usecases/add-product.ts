@@ -1,4 +1,4 @@
-import { Product } from '../../../models/product/product';
+import { Product } from '../product';
 
 export interface AddProductModel {
   name: string;

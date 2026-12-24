@@ -1,11 +1,8 @@
-import {
-  Product,
-  ProductModel,
-} from '../../../../domain/models/product/product';
-import { UpdateProduct } from '../../../../domain/usecases/product/update-product/update-product';
+import { Product, ProductModel } from '../domain/product';
+import { UpdateProduct } from '../domain/usecases/update-product';
 
-import { InvalidPriceError, NotFoundError } from '../../../../shared/errors';
-import * as product from '../../../protocols/db/product';
+import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
+import * as product from '../domain/repositories';
 import { Inject, Injectable } from '@nestjs/common';
 @Injectable()
 export class DbUpdateProduct implements UpdateProduct {

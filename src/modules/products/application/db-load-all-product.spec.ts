@@ -1,7 +1,7 @@
 import { DbLoadAllProduct } from './db-load-all-product';
-import { Product } from '../../../../domain/models/product/product';
+import { Product } from '../domain/product';
 
-import { LoadAllProductRepository } from '../../../protocols/db/product/load-all-product';
+import { LoadAllProductRepository } from '../domain/repositories/load-all-product';
 
 interface SutTypes {
   sut: DbLoadAllProduct;

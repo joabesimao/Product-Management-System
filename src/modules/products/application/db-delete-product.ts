@@ -1,8 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { DeleteProductById } from '../../../../domain/usecases/product/delete-product/delete-product';
-import { NotFoundError } from '../../../../shared/errors';
-import * as product from '../../../protocols/db/product';
+import { DeleteProductById } from '../domain/usecases/delete-product';
+import { NotFoundError } from '../../../shared/errors';
+import * as product from '../domain/repositories';
 @Injectable()
 export class DbDeleteProduct implements DeleteProductById {
   constructor(

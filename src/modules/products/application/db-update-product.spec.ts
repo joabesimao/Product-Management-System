@@ -1,11 +1,11 @@
 import { SELF_DECLARED_DEPS_METADATA } from '@nestjs/common/constants';
 import { DbUpdateProduct } from './db-update-product';
-import { InvalidPriceError, NotFoundError } from '../../../../shared/errors';
-import { Product } from '../../../../domain/models/product/product';
+import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
+import { Product } from '../domain/product';
 import {
   UpdateProductRepository,
   UpdateProductRepositoryToken,
-} from '../../../protocols/db/product/update-product';
+} from '../domain/repositories/update-product';
 
 interface SutTypes {
   sut: DbUpdateProduct;

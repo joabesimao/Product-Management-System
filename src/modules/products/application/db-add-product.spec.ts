@@ -1,10 +1,7 @@
 import { DbAddProduct } from './db-add-product';
-import { InvalidPriceError } from '../../../../shared/errors';
-import { AddProductRepository } from '../../../protocols/db/product/add-product';
-import {
-  Product,
-  ProductModel,
-} from '../../../../domain/models/product/product';
+import { InvalidPriceError } from '../../../shared/errors';
+import { AddProductRepository } from '../domain/repositories/add-product';
+import { Product, ProductModel } from '../domain/product';
 
 interface SutTypes {
   sut: DbAddProduct;
