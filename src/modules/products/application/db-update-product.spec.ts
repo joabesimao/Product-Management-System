@@ -1,15 +1,11 @@
-import { SELF_DECLARED_DEPS_METADATA } from '@nestjs/common/constants';
 import { DbUpdateProduct } from './db-update-product';
 import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
 import { Product } from '../domain/product';
-import {
-  UpdateProductRepository,
-  UpdateProductRepositoryToken,
-} from '../domain/repositories/update-product';
+import { ProductRepository } from '../domain/product.repository';
 
 interface SutTypes {
   sut: DbUpdateProduct;
-  updateProductRepositoryStub: UpdateProductRepository;
+  productRepositoryStub: ProductRepository;
 }
 
 const makeOneProduct = (): Product => ({
@@ -22,30 +18,29 @@ const makeOneProduct = (): Product => ({
   status: true,
 });
 
-const makeUpdateProductRepository = (): UpdateProductRepository => {
-  class UpdateProductRepositoryStub implements UpdateProductRepository {
-    async update(): Promise<Product> {
-      return new Promise((resolve) => resolve(makeOneProduct()));
-    }
-  }
-  return new UpdateProductRepositoryStub();
-};
+const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
+  add: jest.fn(),
+  loadAll: jest.fn(),
+  loadOne: jest.fn(),
+  delete: jest.fn(),
+  update: jest.fn().mockResolvedValue(makeOneProduct()),
+});
 
 const makeSut = (): SutTypes => {
-  const updateProductRepositoryStub = makeUpdateProductRepository();
-  const sut = new DbUpdateProduct(updateProductRepositoryStub);
+  const productRepositoryStub = makeProductRepository();
+  const sut = new DbUpdateProduct(productRepositoryStub);
   return {
     sut,
-    updateProductRepositoryStub,
+    productRepositoryStub,
   };
 };
 
 describe('DbUpdateProduct Usecase', () => {
   const id = 7;
 
-  test('Should call UpdateProductRepository with correct values', async () => {
-    const { sut, updateProductRepositoryStub } = makeSut();
-    const updateSpy = jest.spyOn(updateProductRepositoryStub, 'update');
+  test('Should call ProductRepository with correct values', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    const updateSpy = jest.spyOn(productRepositoryStub, 'update');
     await sut.update(id, makeOneProduct());
     expect(updateSpy).toHaveBeenCalledWith(7, {
       id: 1,
@@ -64,21 +59,11 @@ describe('DbUpdateProduct Usecase', () => {
     expect(product).toEqual(makeOneProduct());
   });
 
-  test('Should inject the UpdateProductRepository token', () => {
-    const dependencies: unknown = Reflect.getMetadata(
-      SELF_DECLARED_DEPS_METADATA,
-      DbUpdateProduct,
-    );
-    expect(dependencies).toEqual([
-      { index: 0, param: UpdateProductRepositoryToken },
-    ]);
-  });
-
   test.each([0, -1])(
     'Should reject price %p without calling the repository',
     async (price) => {
-      const { sut, updateProductRepositoryStub } = makeSut();
-      const updateSpy = jest.spyOn(updateProductRepositoryStub, 'update');
+      const { sut, productRepositoryStub } = makeSut();
+      const updateSpy = jest.spyOn(productRepositoryStub, 'update');
 
       await expect(sut.update(id, { price })).rejects.toThrow(
         InvalidPriceError,
@@ -88,8 +73,8 @@ describe('DbUpdateProduct Usecase', () => {
   );
 
   test('Should update other fields when the price is not provided', async () => {
-    const { sut, updateProductRepositoryStub } = makeSut();
-    const updateSpy = jest.spyOn(updateProductRepositoryStub, 'update');
+    const { sut, productRepositoryStub } = makeSut();
+    const updateSpy = jest.spyOn(productRepositoryStub, 'update');
 
     await sut.update(id, { name: 'other_name' });
 
@@ -97,20 +82,18 @@ describe('DbUpdateProduct Usecase', () => {
   });
 
   test('Should throw NotFoundError if the product does not exist', async () => {
-    const { sut, updateProductRepositoryStub } = makeSut();
-    jest
-      .spyOn(updateProductRepositoryStub, 'update')
-      .mockResolvedValueOnce(null);
+    const { sut, productRepositoryStub } = makeSut();
+    jest.spyOn(productRepositoryStub, 'update').mockResolvedValueOnce(null);
 
     await expect(sut.update(id, makeOneProduct())).rejects.toThrow(
       NotFoundError,
     );
   });
 
-  test('Should throw if UpdateProductRepository throws', async () => {
-    const { sut, updateProductRepositoryStub } = makeSut();
+  test('Should throw if ProductRepository throws', async () => {
+    const { sut, productRepositoryStub } = makeSut();
     jest
-      .spyOn(updateProductRepositoryStub, 'update')
+      .spyOn(productRepositoryStub, 'update')
       .mockReturnValueOnce(
         new Promise((resolve, reject) => reject(new Error(''))),
       );

@@ -1,11 +1,11 @@
 import { DbAddProduct } from './db-add-product';
 import { InvalidPriceError } from '../../../shared/errors';
-import { AddProductRepository } from '../domain/repositories/add-product';
+import { ProductRepository } from '../domain/product.repository';
 import { Product, ProductModel } from '../domain/product';
 
 interface SutTypes {
   sut: DbAddProduct;
-  addProductRepositoryStub: AddProductRepository;
+  productRepositoryStub: ProductRepository;
 }
 
 const makeAddProduct = (): ProductModel => ({
@@ -27,28 +27,27 @@ const makeProduct = (): Product => ({
   status: true,
 });
 
-const makeProductRepository = (): AddProductRepository => {
-  class ProductRepositoryStub implements AddProductRepository {
-    async add(): Promise<Product> {
-      return new Promise((resolve) => resolve(makeProduct()));
-    }
-  }
-  return new ProductRepositoryStub();
-};
+const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
+  loadAll: jest.fn(),
+  loadOne: jest.fn(),
+  update: jest.fn(),
+  delete: jest.fn(),
+  add: jest.fn().mockResolvedValue(makeProduct()),
+});
 
 const makeSut = (): SutTypes => {
-  const addProductRepositoryStub = makeProductRepository();
-  const sut = new DbAddProduct(addProductRepositoryStub);
+  const productRepositoryStub = makeProductRepository();
+  const sut = new DbAddProduct(productRepositoryStub);
   return {
     sut,
-    addProductRepositoryStub,
+    productRepositoryStub,
   };
 };
 
 describe('DbAddProduct Usecase', () => {
-  test('Should call AddProductRepository with correct values', async () => {
-    const { sut, addProductRepositoryStub } = makeSut();
-    const addSpy = jest.spyOn(addProductRepositoryStub, 'add');
+  test('Should call ProductRepository with correct values', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    const addSpy = jest.spyOn(productRepositoryStub, 'add');
     await sut.add(makeAddProduct());
     expect(addSpy).toHaveBeenCalledWith({
       name: 'any_name',
@@ -67,8 +66,8 @@ describe('DbAddProduct Usecase', () => {
   });
 
   test('Should add an out of stock product', async () => {
-    const { sut, addProductRepositoryStub } = makeSut();
-    const addSpy = jest.spyOn(addProductRepositoryStub, 'add');
+    const { sut, productRepositoryStub } = makeSut();
+    const addSpy = jest.spyOn(productRepositoryStub, 'add');
     const product = { ...makeAddProduct(), stock: 0 };
 
     await sut.add(product);
@@ -79,8 +78,8 @@ describe('DbAddProduct Usecase', () => {
   test.each([0, -1])(
     'Should reject price %p without calling the repository',
     async (price) => {
-      const { sut, addProductRepositoryStub } = makeSut();
-      const addSpy = jest.spyOn(addProductRepositoryStub, 'add');
+      const { sut, productRepositoryStub } = makeSut();
+      const addSpy = jest.spyOn(productRepositoryStub, 'add');
 
       await expect(sut.add({ ...makeAddProduct(), price })).rejects.toThrow(
         InvalidPriceError,
@@ -89,10 +88,10 @@ describe('DbAddProduct Usecase', () => {
     },
   );
 
-  test('Should throw if AddProductRepository throws', async () => {
-    const { sut, addProductRepositoryStub } = makeSut();
+  test('Should throw if ProductRepository throws', async () => {
+    const { sut, productRepositoryStub } = makeSut();
     jest
-      .spyOn(addProductRepositoryStub, 'add')
+      .spyOn(productRepositoryStub, 'add')
       .mockReturnValueOnce(
         new Promise((resolve, reject) => reject(new Error(''))),
       );

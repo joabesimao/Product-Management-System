@@ -1,6 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
-import { ProductPostgresRepository } from './product-postgres-repository';
+import { PrismaProductRepository } from './prisma-product.repository';
 
 const product = {
   id: 1,
@@ -21,17 +21,46 @@ const recordNotFound = () =>
 const makeSut = () => {
   const prisma = {
     product: {
+      create: jest.fn(),
+      findMany: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
     },
   };
-  const sut = new ProductPostgresRepository(prisma as unknown as PrismaService);
+  const sut = new PrismaProductRepository(prisma as unknown as PrismaService);
   return { sut, prisma };
 };
 
-describe('ProductPostgresRepository', () => {
+describe('PrismaProductRepository', () => {
+  describe('add', () => {
+    it('creates the product with the model fields only', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.create.mockResolvedValueOnce(product);
+      const { id, ...data } = product;
+
+      await expect(sut.add(product)).resolves.toEqual({ id, ...data });
+      expect(prisma.product.create).toHaveBeenCalledWith({ data });
+    });
+  });
+
+  describe('loadAll', () => {
+    it('returns the products', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([product]);
+
+      await expect(sut.loadAll()).resolves.toEqual([product]);
+    });
+  });
+
   describe('loadOne', () => {
+    it('returns the product', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findUnique.mockResolvedValueOnce(product);
+
+      await expect(sut.loadOne(1)).resolves.toEqual(product);
+    });
+
     it('returns null when the product does not exist', async () => {
       const { sut, prisma } = makeSut();
       prisma.product.findUnique.mockResolvedValueOnce(null);

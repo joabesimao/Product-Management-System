@@ -1,16 +1,12 @@
-import { Injectable } from '@nestjs/common/decorators/core/injectable.decorator';
+import { Injectable } from '@nestjs/common';
 import { Product } from '../domain/product';
-import { LoadAllProduct } from '../domain/usecases/load-all-product';
-import * as product from '../domain/repositories';
-import { Inject } from '@nestjs/common';
+import { ProductRepository } from '../domain/product.repository';
+
 @Injectable()
-export class DbLoadAllProduct implements LoadAllProduct {
-  constructor(
-    @Inject(product.LoadAllProductRepositoryToken)
-    private readonly loadAllProductRepository: product.LoadAllProductRepository,
-  ) {}
+export class DbLoadAllProduct {
+  constructor(private readonly productRepository: ProductRepository) {}
+
   async load(): Promise<Product[]> {
-    const loadAllProduct = await this.loadAllProductRepository.loadAll();
-    return loadAllProduct;
+    return this.productRepository.loadAll();
   }
 }

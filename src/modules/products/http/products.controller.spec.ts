@@ -2,11 +2,11 @@ import { INestApplication, Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import request from 'supertest';
-import { AddProductToken } from '../domain/usecases/add-product';
-import { DeleteProductToken } from '../domain/usecases/delete-product';
-import { LoadAllProductToken } from '../domain/usecases/load-all-product';
-import { LoadOneProductToken } from '../domain/usecases/load-one-product';
-import { UpdateProductToken } from '../domain/usecases/update-product';
+import { DbAddProduct } from '../application/db-add-product';
+import { DbDeleteProduct } from '../application/db-delete-product';
+import { DbLoadAllProduct } from '../application/db-load-all-product';
+import { DbLoadOneProduct } from '../application/db-load-one-product';
+import { DbUpdateProduct } from '../application/db-update-product';
 import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
 import { ProductsController } from './products.controller';
@@ -44,11 +44,11 @@ describe('ProductsController', () => {
       controllers: [ProductsController],
       providers: [
         ...exceptionFilterProviders,
-        { provide: AddProductToken, useValue: { add } },
-        { provide: LoadAllProductToken, useValue: { load } },
-        { provide: LoadOneProductToken, useValue: { loadOne } },
-        { provide: UpdateProductToken, useValue: { update } },
-        { provide: DeleteProductToken, useValue: { delete: remove } },
+        { provide: DbAddProduct, useValue: { add } },
+        { provide: DbLoadAllProduct, useValue: { load } },
+        { provide: DbLoadOneProduct, useValue: { loadOne } },
+        { provide: DbUpdateProduct, useValue: { update } },
+        { provide: DbDeleteProduct, useValue: { delete: remove } },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
