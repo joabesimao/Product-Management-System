@@ -1,11 +1,11 @@
 import { DbLoadOneProduct } from './db-load-one-product';
 import { NotFoundError } from '../../../shared/errors';
 import { Product } from '../domain/product';
-import { LoadOneProductRepository } from '../domain/repositories/load-one-product';
+import { ProductRepository } from '../domain/product.repository';
 
 interface SutTypes {
   sut: DbLoadOneProduct;
-  loadOneProductRepositoryStub: LoadOneProductRepository;
+  productRepositoryStub: ProductRepository;
 }
 
 const makeOneProduct = (): Product => ({
@@ -18,30 +18,29 @@ const makeOneProduct = (): Product => ({
   status: true,
 });
 
-const makeOneProductRepository = (): LoadOneProductRepository => {
-  class LoadOneProductRepositoryStub implements LoadOneProductRepository {
-    async loadOne(): Promise<Product> {
-      return new Promise((resolve) => resolve(makeOneProduct()));
-    }
-  }
-  return new LoadOneProductRepositoryStub();
-};
+const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
+  add: jest.fn(),
+  loadAll: jest.fn(),
+  update: jest.fn(),
+  delete: jest.fn(),
+  loadOne: jest.fn().mockResolvedValue(makeOneProduct()),
+});
 
 const makeSut = (): SutTypes => {
-  const loadOneProductRepositoryStub = makeOneProductRepository();
-  const sut = new DbLoadOneProduct(loadOneProductRepositoryStub);
+  const productRepositoryStub = makeProductRepository();
+  const sut = new DbLoadOneProduct(productRepositoryStub);
   return {
     sut,
-    loadOneProductRepositoryStub,
+    productRepositoryStub,
   };
 };
 
 describe('DbLoadOneProduct Usecase', () => {
   const id = 7;
 
-  test('Should call LoadOneProductRepository with correct values', async () => {
-    const { sut, loadOneProductRepositoryStub } = makeSut();
-    const loadOneSpy = jest.spyOn(loadOneProductRepositoryStub, 'loadOne');
+  test('Should call ProductRepository with correct values', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    const loadOneSpy = jest.spyOn(productRepositoryStub, 'loadOne');
     await sut.loadOne(id);
     expect(loadOneSpy).toHaveBeenCalledWith(7);
   });
@@ -53,18 +52,16 @@ describe('DbLoadOneProduct Usecase', () => {
   });
 
   test('Should throw NotFoundError if the product does not exist', async () => {
-    const { sut, loadOneProductRepositoryStub } = makeSut();
-    jest
-      .spyOn(loadOneProductRepositoryStub, 'loadOne')
-      .mockResolvedValueOnce(null);
+    const { sut, productRepositoryStub } = makeSut();
+    jest.spyOn(productRepositoryStub, 'loadOne').mockResolvedValueOnce(null);
 
     await expect(sut.loadOne(id)).rejects.toThrow(NotFoundError);
   });
 
-  test('Should throw if LoadOneProductRepository throws', async () => {
-    const { sut, loadOneProductRepositoryStub } = makeSut();
+  test('Should throw if ProductRepository throws', async () => {
+    const { sut, productRepositoryStub } = makeSut();
     jest
-      .spyOn(loadOneProductRepositoryStub, 'loadOne')
+      .spyOn(productRepositoryStub, 'loadOne')
       .mockReturnValueOnce(
         new Promise((resolve, reject) => reject(new Error(''))),
       );

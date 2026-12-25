@@ -1,36 +1,35 @@
 import { DbDeleteProduct } from './db-delete-product';
 import { NotFoundError } from '../../../shared/errors';
-import { DeleteProductRepository } from '../domain/repositories/delete-product';
+import { ProductRepository } from '../domain/product.repository';
 
 interface SutTypes {
   sut: DbDeleteProduct;
-  deleteProductRepositoryStub: DeleteProductRepository;
+  productRepositoryStub: ProductRepository;
 }
 
-const makeDeleteProductRepository = (): DeleteProductRepository => {
-  class DeleteProductRepositoryStub implements DeleteProductRepository {
-    async delete(): Promise<boolean> {
-      return new Promise((resolve) => resolve(true));
-    }
-  }
-  return new DeleteProductRepositoryStub();
-};
+const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
+  add: jest.fn(),
+  loadAll: jest.fn(),
+  loadOne: jest.fn(),
+  update: jest.fn(),
+  delete: jest.fn().mockResolvedValue(true),
+});
 
 const makeSut = (): SutTypes => {
-  const deleteProductRepositoryStub = makeDeleteProductRepository();
-  const sut = new DbDeleteProduct(deleteProductRepositoryStub);
+  const productRepositoryStub = makeProductRepository();
+  const sut = new DbDeleteProduct(productRepositoryStub);
   return {
     sut,
-    deleteProductRepositoryStub,
+    productRepositoryStub,
   };
 };
 
 describe('DbDeleteProduct Usecase', () => {
   const id = 7;
 
-  test('Should call DeleteProductRepository with correct values', async () => {
-    const { sut, deleteProductRepositoryStub } = makeSut();
-    const deleteOneSpy = jest.spyOn(deleteProductRepositoryStub, 'delete');
+  test('Should call ProductRepository with correct values', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    const deleteOneSpy = jest.spyOn(productRepositoryStub, 'delete');
     await sut.delete(id);
     expect(deleteOneSpy).toHaveBeenCalledWith(7);
   });
@@ -41,18 +40,16 @@ describe('DbDeleteProduct Usecase', () => {
   });
 
   test('Should throw NotFoundError if the product does not exist', async () => {
-    const { sut, deleteProductRepositoryStub } = makeSut();
-    jest
-      .spyOn(deleteProductRepositoryStub, 'delete')
-      .mockResolvedValueOnce(false);
+    const { sut, productRepositoryStub } = makeSut();
+    jest.spyOn(productRepositoryStub, 'delete').mockResolvedValueOnce(false);
 
     await expect(sut.delete(id)).rejects.toThrow(NotFoundError);
   });
 
-  test('Should throw if DeleteProductRepository throws', async () => {
-    const { sut, deleteProductRepositoryStub } = makeSut();
+  test('Should throw if ProductRepository throws', async () => {
+    const { sut, productRepositoryStub } = makeSut();
     jest
-      .spyOn(deleteProductRepositoryStub, 'delete')
+      .spyOn(productRepositoryStub, 'delete')
       .mockReturnValueOnce(
         new Promise((resolve, reject) => reject(new Error(''))),
       );

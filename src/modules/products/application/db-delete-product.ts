@@ -1,16 +1,13 @@
-import { Inject, Injectable } from '@nestjs/common';
-
-import { DeleteProductById } from '../domain/usecases/delete-product';
+import { Injectable } from '@nestjs/common';
 import { NotFoundError } from '../../../shared/errors';
-import * as product from '../domain/repositories';
+import { ProductRepository } from '../domain/product.repository';
+
 @Injectable()
-export class DbDeleteProduct implements DeleteProductById {
-  constructor(
-    @Inject(product.DeleteProductRepositoryToken)
-    private readonly deleteProductRepository: product.DeleteProductRepository,
-  ) {}
+export class DbDeleteProduct {
+  constructor(private readonly productRepository: ProductRepository) {}
+
   async delete(id: number): Promise<void> {
-    const deleted = await this.deleteProductRepository.delete(id);
+    const deleted = await this.productRepository.delete(id);
     if (!deleted) {
       throw new NotFoundError('Product');
     }

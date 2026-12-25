@@ -1,11 +1,11 @@
 import { DbLoadAllProduct } from './db-load-all-product';
 import { Product } from '../domain/product';
 
-import { LoadAllProductRepository } from '../domain/repositories/load-all-product';
+import { ProductRepository } from '../domain/product.repository';
 
 interface SutTypes {
   sut: DbLoadAllProduct;
-  loadAllProductRepositoryStub: LoadAllProductRepository;
+  productRepositoryStub: ProductRepository;
 }
 
 const makeProductList = (): Product[] => [
@@ -29,28 +29,27 @@ const makeProductList = (): Product[] => [
   },
 ];
 
-const makeProductRepository = (): LoadAllProductRepository => {
-  class LoadAllProductRepositoryStub implements LoadAllProductRepository {
-    async loadAll(): Promise<Product[]> {
-      return new Promise((resolve) => resolve(makeProductList()));
-    }
-  }
-  return new LoadAllProductRepositoryStub();
-};
+const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
+  add: jest.fn(),
+  loadOne: jest.fn(),
+  update: jest.fn(),
+  delete: jest.fn(),
+  loadAll: jest.fn().mockResolvedValue(makeProductList()),
+});
 
 const makeSut = (): SutTypes => {
-  const loadAllProductRepositoryStub = makeProductRepository();
-  const sut = new DbLoadAllProduct(loadAllProductRepositoryStub);
+  const productRepositoryStub = makeProductRepository();
+  const sut = new DbLoadAllProduct(productRepositoryStub);
   return {
     sut,
-    loadAllProductRepositoryStub,
+    productRepositoryStub,
   };
 };
 
 describe('DbLoadAllProduct Usecase', () => {
-  test('Should call LoadAllProductRepository with correct values', async () => {
-    const { sut, loadAllProductRepositoryStub } = makeSut();
-    const loadAllSpy = jest.spyOn(loadAllProductRepositoryStub, 'loadAll');
+  test('Should call ProductRepository with correct values', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    const loadAllSpy = jest.spyOn(productRepositoryStub, 'loadAll');
     await sut.load();
     expect(loadAllSpy).toHaveBeenCalled();
   });
@@ -61,10 +60,10 @@ describe('DbLoadAllProduct Usecase', () => {
     expect(productList).toEqual(makeProductList());
   });
 
-  test('Should throw if LoadAllProductRepository throws', async () => {
-    const { sut, loadAllProductRepositoryStub } = makeSut();
+  test('Should throw if ProductRepository throws', async () => {
+    const { sut, productRepositoryStub } = makeSut();
     jest
-      .spyOn(loadAllProductRepositoryStub, 'loadAll')
+      .spyOn(productRepositoryStub, 'loadAll')
       .mockReturnValueOnce(
         new Promise((resolve, reject) => reject(new Error(''))),
       );

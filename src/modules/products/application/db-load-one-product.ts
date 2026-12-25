@@ -1,19 +1,17 @@
-import { Inject, Injectable } from '@nestjs/common';
-import { Product } from '../domain/product';
-import { LoadProductById } from '../domain/usecases/load-one-product';
+import { Injectable } from '@nestjs/common';
 import { NotFoundError } from '../../../shared/errors';
-import * as product from '../domain/repositories';
+import { Product } from '../domain/product';
+import { ProductRepository } from '../domain/product.repository';
+
 @Injectable()
-export class DbLoadOneProduct implements LoadProductById {
-  constructor(
-    @Inject(product.LoadOneProductRepositoryToken)
-    private readonly loadOneProductRepository: product.LoadOneProductRepository,
-  ) {}
+export class DbLoadOneProduct {
+  constructor(private readonly productRepository: ProductRepository) {}
+
   async loadOne(id: number): Promise<Product> {
-    const loadOneProduct = await this.loadOneProductRepository.loadOne(id);
-    if (!loadOneProduct) {
+    const product = await this.productRepository.loadOne(id);
+    if (!product) {
       throw new NotFoundError('Product');
     }
-    return loadOneProduct;
+    return product;
   }
 }
