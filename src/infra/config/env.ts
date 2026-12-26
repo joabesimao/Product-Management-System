@@ -5,10 +5,9 @@ export const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  TRUST_PROXY: z.coerce.number().int().nonnegative().default(0),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  JWT_SECRET: z
-    .string()
-    .min(32, 'JWT_SECRET precisa ter pelo menos 32 caracteres'),
+  JWT_SECRET: z.string().min(32, 'JWT_SECRET must have at least 32 characters'),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -18,7 +17,7 @@ export const validateEnv = (config: Record<string, unknown>): Env => {
 
   if (!result.success) {
     throw new Error(
-      `Variáveis de ambiente inválidas:\n${z.prettifyError(result.error)}`,
+      `Invalid environment variables:\n${z.prettifyError(result.error)}`,
     );
   }
 

@@ -50,10 +50,11 @@ describe('DbAuthentication', () => {
   });
 
   it('throws UnauthorizedError when the account does not exist', async () => {
-    const { sut, accountRepository } = makeSut();
+    const { sut, accountRepository, passwordHasher } = makeSut();
     accountRepository.loadByEmail.mockResolvedValueOnce(null);
 
     await expect(sut.auth(credentials)).rejects.toThrow(UnauthorizedError);
+    expect(passwordHasher.compare).toHaveBeenCalledWith('any_password', null);
   });
 
   it('throws UnauthorizedError when the password is wrong', async () => {

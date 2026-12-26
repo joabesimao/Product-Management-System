@@ -190,6 +190,19 @@ Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéi
 | POST   | `/auth/signup` | Criar conta |
 | POST   | `/auth/login`  | Autenticar  |
 
+### Limite de tentativas
+
+| Rota           | Limite                                                     |
+| -------------- | ---------------------------------------------------------- |
+| `/auth/login`  | 10 por e-mail e IP a cada 15 minutos; 30 por IP por minuto |
+| `/auth/signup` | 30 por IP por minuto                                       |
+
+Os limites contam separadamente em cada rota, e logins bem-sucedidos também contam. Acima do limite, a API responde `429` com o cabeçalho `Retry-After` (em segundos), e o bloqueio dura a janela inteira a partir da tentativa excedente.
+
+A contagem fica na memória do processo: reiniciar a API zera os limites, e rodar várias instâncias exige um armazenamento compartilhado, como Redis.
+
+**Em produção atrás de um proxy ou balanceador, defina `TRUST_PROXY`** com o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite, e qualquer pessoa consegue bloquear o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
+
 ## 📦 Produtos
 
 CRUD completo de produtos.

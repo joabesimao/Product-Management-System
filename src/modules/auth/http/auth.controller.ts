@@ -1,9 +1,18 @@
-import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpCode,
+  HttpStatus,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
 import { DbAddAccount } from '../application/db-add-account';
 import { DbAuthentication } from '../application/db-authentication';
 import type { PublicAccount } from '../domain/account';
+import { AuthThrottlerGuard } from './auth-throttler.guard';
 import {
   loginSchema,
   signupSchema,
@@ -12,6 +21,7 @@ import {
 } from './auth.schema';
 
 @Public()
+@UseGuards(AuthThrottlerGuard)
 @Controller('auth')
 export class AuthController {
   constructor(
@@ -27,6 +37,7 @@ export class AuthController {
     return { accessToken: await this.authentication.auth(body) };
   }
 
+  @SkipThrottle({ account: true })
   @Post('signup')
   signup(
     @Body(new ZodValidationPipe(signupSchema)) body: SignupInput,

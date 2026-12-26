@@ -18,14 +18,12 @@ export class DbAuthentication {
   async auth({ email, password }: Credentials): Promise<string> {
     const account = await this.accountRepository.loadByEmail(email);
 
-    if (!account) throw new UnauthorizedError();
-
     const isValid = await this.passwordHasher.compare(
       password,
-      account.password,
+      account?.password ?? null,
     );
 
-    if (!isValid) throw new UnauthorizedError();
+    if (!account || !isValid) throw new UnauthorizedError();
 
     return this.jwtService.sign({ sub: account.id, role: account.role });
   }
