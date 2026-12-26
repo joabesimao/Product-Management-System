@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { Role } from '../../../shared/constants/role';
 import { EmailInUseError } from '../../../shared/errors';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import { PrismaAccountRepository } from './prisma-account.repository';
@@ -7,6 +8,7 @@ const data = {
   name: 'any_name',
   email: 'any_email@mail.com',
   password: 'hashed_password',
+  role: Role.ADMIN,
 };
 
 const makeSut = () => {

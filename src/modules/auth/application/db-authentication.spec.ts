@@ -1,4 +1,5 @@
 import { JwtService } from '@nestjs/jwt';
+import { Role } from '../../../shared/constants/role';
 import { UnauthorizedError } from '../../../shared/errors';
 import { DbAuthentication } from './db-authentication';
 
@@ -8,6 +9,7 @@ const account = {
   name: 'any_name',
   email: credentials.email,
   password: 'hashed_password',
+  role: Role.ADMIN,
 };
 
 const makeSut = () => {
@@ -29,12 +31,15 @@ const makeSut = () => {
 };
 
 describe('DbAuthentication', () => {
-  it('returns a token signed with the account id', async () => {
+  it('returns a token signed with the account id and role', async () => {
     const { sut, accountRepository, passwordHasher, jwtService } = makeSut();
 
     const token = await sut.auth(credentials);
 
-    expect(jwtService.verify<{ sub: number }>(token).sub).toBe(1);
+    expect(jwtService.verify<object>(token)).toMatchObject({
+      sub: 1,
+      role: Role.ADMIN,
+    });
     expect(accountRepository.loadByEmail).toHaveBeenCalledWith(
       credentials.email,
     );

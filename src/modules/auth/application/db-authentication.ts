@@ -27,6 +27,6 @@ export class DbAuthentication {
 
     if (!isValid) throw new UnauthorizedError();
 
-    return this.jwtService.sign({ sub: account.id });
+    return this.jwtService.sign({ sub: account.id, role: account.role });
   }
 }

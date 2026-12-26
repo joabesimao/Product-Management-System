@@ -1,3 +1,4 @@
+import { Role } from '../../../shared/constants/role';
 import { DbAddAccount } from './db-add-account';
 
 const data = {
@@ -5,7 +6,12 @@ const data = {
   email: 'any_email@mail.com',
   password: 'any_password',
 };
-const account = { id: 1, ...data, password: 'hashed_password' };
+const account = {
+  id: 1,
+  ...data,
+  password: 'hashed_password',
+  role: Role.CUSTOMER,
+};
 
 const makeSut = () => {
   const passwordHasher = {
@@ -21,7 +27,7 @@ const makeSut = () => {
 };
 
 describe('DbAddAccount', () => {
-  it('saves the account with the hashed password', async () => {
+  it('saves a customer account with the hashed password', async () => {
     const { sut, passwordHasher, accountRepository } = makeSut();
 
     await sut.add(data);
@@ -30,10 +36,32 @@ describe('DbAddAccount', () => {
     expect(accountRepository.add).toHaveBeenCalledWith({
       ...data,
       password: 'hashed_password',
+      role: Role.CUSTOMER,
     });
   });
 
-  it('does not return the password', async () => {
+  it('saves the account with the given role', async () => {
+    const { sut, accountRepository } = makeSut();
+
+    await sut.add(data, Role.ADMIN);
+
+    expect(accountRepository.add).toHaveBeenCalledWith(
+      expect.objectContaining({ role: Role.ADMIN }),
+    );
+  });
+
+  it('ignores a role sent with the account data', async () => {
+    const { sut, accountRepository } = makeSut();
+    const input = { ...data, role: Role.ADMIN };
+
+    await sut.add(input);
+
+    expect(accountRepository.add).toHaveBeenCalledWith(
+      expect.objectContaining({ role: Role.CUSTOMER }),
+    );
+  });
+
+  it('returns only the public fields', async () => {
     const { sut } = makeSut();
 
     await expect(sut.add(data)).resolves.toEqual({

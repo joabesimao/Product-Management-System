@@ -8,7 +8,9 @@ import { DbDeleteProduct } from '../application/db-delete-product';
 import { DbLoadAllProduct } from '../application/db-load-all-product';
 import { DbLoadOneProduct } from '../application/db-load-one-product';
 import { DbUpdateProduct } from '../application/db-update-product';
+import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
+import { Roles } from '../../../shared/decorators/roles.decorator';
 import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
 import { ProductsController } from './products.controller';
@@ -231,17 +233,20 @@ describe('ProductsController', () => {
 
 describe('ProductsController access', () => {
   it.each([
-    ['findAll', true],
-    ['findOne', true],
-    ['create', undefined],
-    ['update', undefined],
-    ['remove', undefined],
-  ] as const)('marks %s as public: %s', (method, expected) => {
+    ['findAll', true, undefined],
+    ['findOne', true, undefined],
+    ['create', undefined, [Role.ADMIN]],
+    ['update', undefined, [Role.ADMIN]],
+    ['remove', undefined, [Role.ADMIN]],
+  ] as const)('%s has public %s and roles %j', (method, isPublic, roles) => {
     const handler = Object.getOwnPropertyDescriptor(
       ProductsController.prototype,
       method,
     )?.value as () => unknown;
 
-    expect(new Reflector().get(Public, handler)).toBe(expected);
+    const reflector = new Reflector();
+
+    expect(reflector.get(Public, handler)).toBe(isPublic);
+    expect(reflector.get(Roles, handler)).toEqual(roles);
   });
 });

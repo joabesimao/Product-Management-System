@@ -13,6 +13,12 @@ describe('auth schemas', () => {
     expect(loginSchema.parse(credentials).email).toBe('any_email@mail.com');
   });
 
+  it('drops a role sent on signup', () => {
+    const input = { name: 'any_name', ...credentials, role: 'ADMIN' };
+
+    expect(signupSchema.parse(input)).not.toHaveProperty('role');
+  });
+
   it('rejects an invalid email', () => {
     expect(loginSchema.safeParse({ ...credentials, email: 'x' }).success).toBe(
       false,

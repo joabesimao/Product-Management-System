@@ -58,6 +58,25 @@ npm run db:migrate
 | `npm run db:generate` | Gera o Prisma Client                       |
 | `npm run db:studio`   | Abre o Prisma Studio                       |
 
+### Primeiro administrador
+
+O cadastro pela API sempre cria contas `CUSTOMER`, e só um `ADMIN` altera produtos. Com o banco migrado, crie o administrador pelo terminal (senha de no mínimo 12 caracteres; `ADMIN_NAME` é opcional):
+
+```bash
+npm run build
+read -rs ADMIN_PASSWORD && export ADMIN_PASSWORD
+ADMIN_EMAIL=admin@exemplo.com npm run admin:create
+unset ADMIN_PASSWORD
+```
+
+Com a API em container, troque o `npm run build` e o `npm run admin:create` por:
+
+```bash
+docker compose exec -e ADMIN_EMAIL=admin@exemplo.com -e ADMIN_PASSWORD api npm run admin:create
+```
+
+O `read` evita que a senha fique no histórico do terminal. Se o e-mail já tiver conta, o comando falha sem alterar nada.
+
 ### Rodando o projeto
 
 ```bash
@@ -155,6 +174,15 @@ src/
 
 Toda rota exige token, exceto as marcadas com `@Public()`: cadastro, login e leitura de produtos.
 
+### Papéis
+
+| Papel      | Permissões                                   |
+| ---------- | -------------------------------------------- |
+| `CUSTOMER` | Padrão de todo cadastro; não altera produtos |
+| `ADMIN`    | Também cria, atualiza e remove produtos      |
+
+Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéis. O papel vai no token, que vale 1 hora: tokens já emitidos mantêm o papel antigo até expirar.
+
 ### Rotas
 
 | Método | Rota           | Descrição   |
@@ -215,7 +243,7 @@ curl --location 'http://localhost:3000/auth/login' \
 }'
 ```
 
-Obs: criar, atualizar e remover produtos exige autenticação. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos é pública.
+Obs: criar, atualizar e remover produtos exige uma conta `ADMIN`. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos é pública.
 
 ### Buscar todos os produtos:
 
