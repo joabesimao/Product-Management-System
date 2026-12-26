@@ -1,0 +1,34 @@
+import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtModule } from '@nestjs/jwt';
+import type { Env } from '../../infra/config/env';
+import { PrismaModule } from '../../infra/nest/modules/prisma-module';
+import { DbAddAccount } from './application/db-add-account';
+import { DbAuthentication } from './application/db-authentication';
+import { AccountRepository } from './domain/account.repository';
+import { PasswordHasher } from './domain/password-hasher';
+import { AuthController } from './http/auth.controller';
+import { BcryptPasswordHasher } from './infra/bcrypt-password-hasher';
+import { PrismaAccountRepository } from './infra/prisma-account.repository';
+
+@Module({
+  imports: [
+    PrismaModule,
+    JwtModule.registerAsync({
+      global: true,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => ({
+        secret: config.get('JWT_SECRET', { infer: true }),
+        signOptions: { expiresIn: '1h' },
+      }),
+    }),
+  ],
+  controllers: [AuthController],
+  providers: [
+    DbAddAccount,
+    DbAuthentication,
+    { provide: AccountRepository, useClass: PrismaAccountRepository },
+    { provide: PasswordHasher, useClass: BcryptPasswordHasher },
+  ],
+})
+export class AuthModule {}

@@ -1,5 +1,10 @@
 import { ArgumentsHost } from '@nestjs/common';
-import { DomainError, EmailInUseError, NotFoundError } from '../errors';
+import {
+  DomainError,
+  EmailInUseError,
+  NotFoundError,
+  UnauthorizedError,
+} from '../errors';
 import { DomainExceptionFilter } from './domain-exception.filter';
 
 class UnmappedError extends DomainError {
@@ -43,6 +48,19 @@ describe('DomainExceptionFilter', () => {
       statusCode: 409,
       error: 'EmailInUseError',
       message: 'Email is already in use',
+    });
+  });
+
+  it('responds 401 for UnauthorizedError', () => {
+    const { host, status, json } = makeHost();
+
+    sut.catch(new UnauthorizedError(), host);
+
+    expect(status).toHaveBeenCalledWith(401);
+    expect(json).toHaveBeenCalledWith({
+      statusCode: 401,
+      error: 'UnauthorizedError',
+      message: 'Unauthorized',
     });
   });
 
