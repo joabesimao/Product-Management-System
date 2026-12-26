@@ -6,8 +6,15 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
-import type { Request } from 'express';
+import { z } from 'zod';
+import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
+import type { AuthenticatedRequest } from './authenticated-request';
+
+const tokenPayloadSchema = z.object({
+  sub: z.number().int().positive(),
+  role: z.enum(Role),
+});
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
@@ -23,14 +30,17 @@ export class JwtAuthGuard implements CanActivate {
     ]);
     if (isPublic) return true;
 
-    const { headers } = context.switchToHttp().getRequest<Request>();
-    const [scheme, token] = headers.authorization?.split(' ') ?? [];
+    const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    const [scheme, token] = request.headers.authorization?.split(' ') ?? [];
     if (scheme?.toLowerCase() !== 'bearer' || !token) {
       throw new UnauthorizedException('Token not provided');
     }
 
     try {
-      await this.jwtService.verifyAsync(token);
+      const payload = tokenPayloadSchema.parse(
+        await this.jwtService.verifyAsync(token),
+      );
+      request.user = { id: payload.sub, role: payload.role };
     } catch {
       throw new UnauthorizedException('Invalid token');
     }

@@ -21,7 +21,9 @@ import {
   type CreateProductInput,
   type UpdateProductInput,
 } from './product.schema';
+import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
+import { Roles } from '../../../shared/decorators/roles.decorator';
 import { ParseIdPipe } from '../../../shared/pipes/parse-id.pipe';
 import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
 
@@ -35,6 +37,7 @@ export class ProductsController {
     private readonly deleteProduct: DbDeleteProduct,
   ) {}
 
+  @Roles([Role.ADMIN])
   @Post()
   create(
     @Body(new ZodValidationPipe(createProductSchema)) body: CreateProductInput,
@@ -54,6 +57,7 @@ export class ProductsController {
     return this.loadOneProduct.loadOne(id);
   }
 
+  @Roles([Role.ADMIN])
   @Put(':id')
   update(
     @Param('id', ParseIdPipe) id: number,
@@ -62,6 +66,7 @@ export class ProductsController {
     return this.updateProduct.update(id, body);
   }
 
+  @Roles([Role.ADMIN])
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id', ParseIdPipe) id: number): Promise<void> {

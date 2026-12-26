@@ -1,7 +1,18 @@
-import { Global, Module } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Global,
+  INestApplication,
+  Module,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
+import type { Server } from 'node:http';
+import request from 'supertest';
 import { PrismaService } from '../../infra/db/prisma/prisma-service';
+import { Role } from '../../shared/constants/role';
+import { Roles } from '../../shared/decorators/roles.decorator';
 import { AuthModule } from './auth.module';
 import { AccountRepository } from './domain/account.repository';
 import { PasswordHasher } from './domain/password-hasher';
@@ -20,17 +31,32 @@ jest.mock('@nestjs/config', () => ({ ConfigService: class ConfigService {} }));
 })
 class FakeConfigModule {}
 
+@Roles([Role.ADMIN])
+@Controller('admin')
+class AdminController {
+  @Get()
+  find() {
+    return { ok: true };
+  }
+}
+
 describe('AuthModule', () => {
   let moduleRef: TestingModule;
+  let app: INestApplication<Server>;
 
   beforeAll(async () => {
     moduleRef = await Test.createTestingModule({
       imports: [FakeConfigModule, AuthModule],
+      controllers: [AdminController],
     })
       .overrideProvider(PrismaService)
       .useValue({})
       .compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
   });
+
+  afterAll(() => app.close());
 
   it('resolves the controller with its use cases', () => {
     expect(moduleRef.get(AuthController)).toBeInstanceOf(AuthController);
@@ -41,5 +67,23 @@ describe('AuthModule', () => {
       PrismaAccountRepository,
     );
     expect(moduleRef.get(PasswordHasher)).toBeInstanceOf(BcryptPasswordHasher);
+  });
+
+  it('requires a token in every module of the application', async () => {
+    await request(app.getHttpServer()).get('/admin').expect(401);
+  });
+
+  it.each([
+    [Role.CUSTOMER, 403],
+    [Role.ADMIN, 200],
+  ])('checks the role after the token: %s gets %i', async (role, status) => {
+    const token = moduleRef
+      .get(JwtService, { strict: false })
+      .sign({ sub: 1, role });
+
+    await request(app.getHttpServer())
+      .get('/admin')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(status);
   });
 });

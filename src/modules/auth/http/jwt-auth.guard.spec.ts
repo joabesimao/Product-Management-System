@@ -1,17 +1,19 @@
-import { Controller, Get, INestApplication } from '@nestjs/common';
+import { Controller, Get, INestApplication, Req } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import request from 'supertest';
+import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
+import type { AuthenticatedRequest } from './authenticated-request';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('mixed')
 class MixedController {
   @Get('private')
-  findPrivate() {
-    return { ok: true };
+  findPrivate(@Req() request: AuthenticatedRequest) {
+    return request.user;
   }
 
   @Public()
@@ -29,6 +31,8 @@ class OpenController {
     return { ok: true };
   }
 }
+
+const payload = { sub: 1, role: Role.CUSTOMER };
 
 const unauthorized = (message: string) => ({
   statusCode: 401,
@@ -53,15 +57,18 @@ describe('JwtAuthGuard', () => {
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
-    token = moduleRef.get(JwtService).sign({ sub: 1 });
+    token = moduleRef.get(JwtService).sign(payload);
   });
 
   afterAll(() => app.close());
 
   it.each(['Bearer', 'bearer'])(
-    'accepts a valid token with the %s scheme',
+    'attaches the token user with the %s scheme',
     async (scheme) => {
-      await getPrivate(`${scheme} ${token}`).expect(200, { ok: true });
+      await getPrivate(`${scheme} ${token}`).expect(200, {
+        id: 1,
+        role: Role.CUSTOMER,
+      });
     },
   );
 
@@ -83,7 +90,7 @@ describe('JwtAuthGuard', () => {
   });
 
   it('rejects a token signed with another secret', async () => {
-    const foreign = new JwtService({ secret: 'other_secret' }).sign({ sub: 1 });
+    const foreign = new JwtService({ secret: 'other_secret' }).sign(payload);
 
     await getPrivate(`Bearer ${foreign}`).expect(
       401,
@@ -92,12 +99,24 @@ describe('JwtAuthGuard', () => {
   });
 
   it('rejects an expired token', async () => {
-    const expired = new JwtService({ secret: 'any_secret' }).sign(
-      { sub: 1 },
-      { expiresIn: -1 },
-    );
+    const expired = new JwtService({ secret: 'any_secret' }).sign(payload, {
+      expiresIn: -1,
+    });
 
     await getPrivate(`Bearer ${expired}`).expect(
+      401,
+      unauthorized('Invalid token'),
+    );
+  });
+
+  it.each([
+    ['without a role', { sub: 1 }],
+    ['with an unknown role', { sub: 1, role: 'OWNER' }],
+    ['without an account id', { role: Role.ADMIN }],
+  ])('rejects a token %s', async (_, claims) => {
+    const outdated = new JwtService({ secret: 'any_secret' }).sign(claims);
+
+    await getPrivate(`Bearer ${outdated}`).expect(
       401,
       unauthorized('Invalid token'),
     );
