@@ -2,12 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule } from '@nestjs/throttler';
 import type { Env } from '../../infra/config/env';
 import { PrismaModule } from '../../infra/nest/modules/prisma-module';
 import { DbAddAccount } from './application/db-add-account';
 import { DbAuthentication } from './application/db-authentication';
 import { AccountRepository } from './domain/account.repository';
 import { PasswordHasher } from './domain/password-hasher';
+import { authThrottlers } from './http/auth-throttler.guard';
 import { AuthController } from './http/auth.controller';
 import { JwtAuthGuard } from './http/jwt-auth.guard';
 import { RolesGuard } from './http/roles.guard';
@@ -17,6 +19,7 @@ import { PrismaAccountRepository } from './infra/prisma-account.repository';
 @Module({
   imports: [
     PrismaModule,
+    ThrottlerModule.forRoot(authThrottlers),
     JwtModule.registerAsync({
       global: true,
       inject: [ConfigService],
