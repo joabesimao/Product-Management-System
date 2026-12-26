@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
-
-const MAX_INT4 = 2_147_483_647;
+import { MAX_INT4 } from '../constants/int4';
 
 @Injectable()
 export class ParseIdPipe implements PipeTransform<string, number> {
