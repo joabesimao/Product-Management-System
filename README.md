@@ -133,11 +133,10 @@ O projeto segue os princípios da **Clean Architecture**, organizado por funcion
 ```
 src/
 ├── modules/
-│   ├── auth/ # Cadastro e login
+│   ├── auth/ # Cadastro, login e guard que valida o token
 │   └── products/ # Catálogo de produtos
-├── auth/ # Middleware que valida o token
 ├── infra/ # Configuração, Prisma e módulos de infraestrutura
-├── shared/ # Erros, filtros, pipes e constantes comuns
+├── shared/ # Decorators, erros, filtros, pipes e constantes comuns
 └── main.ts # Bootstrap da aplicação
 ```
 
@@ -152,7 +151,9 @@ src/
 
 - Cadastro de usuário (**signup**)
 - Login (**login**)
-- Autenticação via **JWT**
+- Autenticação via **JWT**, no cabeçalho `Authorization: Bearer <token>`
+
+Toda rota exige token, exceto as marcadas com `@Public()`: cadastro, login e leitura de produtos.
 
 ### Rotas
 
@@ -214,7 +215,7 @@ curl --location 'http://localhost:3000/auth/login' \
 }'
 ```
 
-Obs: O serviço valida autenticação em todas as rotas /product, logo, após realizar o login, adicione o token retornado no campo `accessToken` no header de nome `authorization` de todas as requisições abaixo, para garantir a autenticação.
+Obs: criar, atualizar e remover produtos exige autenticação. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos é pública.
 
 ### Buscar todos os produtos:
 
@@ -237,6 +238,7 @@ curl --request GET \
 ```javascript
 curl --location 'http://localhost:3000/products/' \
 --header 'Content-Type: application/json' \
+--header 'Authorization: Bearer <token>' \
 --data '{
 "name": "produto",
 "description": "novo produto",
@@ -252,6 +254,7 @@ curl --location 'http://localhost:3000/products/' \
 ```javascript
 curl --location --request PUT 'http://localhost:3000/products/1' \
 --header 'Content-Type: application/json' \
+--header 'Authorization: Bearer <token>' \
 --data '{
 "name": "produto 2",
 "description": "novo produto",
@@ -268,7 +271,7 @@ curl --location --request PUT 'http://localhost:3000/products/1' \
 curl --request DELETE \
   --url http://localhost:3000/products/1 \
   --header 'Content-Type: application/json' \
-  --header 'authorization: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImlhdCI6MTc2OTc0MzA1MiwiZXhwIjoxNzY5NzQ2NjUyfQ.PyrLQ-gWGd4tAGBCWyCRKRwI6qnIIQNa4vaxIbTZzAA'
+  --header 'Authorization: Bearer <token>'
 ```
 
 ### Cadastrar um Usuario:

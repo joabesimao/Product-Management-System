@@ -21,6 +21,7 @@ import {
   type CreateProductInput,
   type UpdateProductInput,
 } from './product.schema';
+import { Public } from '../../../shared/decorators/public.decorator';
 import { ParseIdPipe } from '../../../shared/pipes/parse-id.pipe';
 import { ZodValidationPipe } from '../../../shared/pipes/zod-validation.pipe';
 
@@ -41,11 +42,13 @@ export class ProductsController {
     return this.addProduct.add(body);
   }
 
+  @Public()
   @Get()
   findAll(): Promise<Product[]> {
     return this.loadAllProduct.load();
   }
 
+  @Public()
   @Get(':id')
   findOne(@Param('id', ParseIdPipe) id: number): Promise<Product> {
     return this.loadOneProduct.loadOne(id);

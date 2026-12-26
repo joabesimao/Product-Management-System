@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import type { Env } from '../../infra/config/env';
 import { PrismaModule } from '../../infra/nest/modules/prisma-module';
@@ -8,6 +9,7 @@ import { DbAuthentication } from './application/db-authentication';
 import { AccountRepository } from './domain/account.repository';
 import { PasswordHasher } from './domain/password-hasher';
 import { AuthController } from './http/auth.controller';
+import { JwtAuthGuard } from './http/jwt-auth.guard';
 import { BcryptPasswordHasher } from './infra/bcrypt-password-hasher';
 import { PrismaAccountRepository } from './infra/prisma-account.repository';
 
@@ -29,6 +31,7 @@ import { PrismaAccountRepository } from './infra/prisma-account.repository';
     DbAuthentication,
     { provide: AccountRepository, useClass: PrismaAccountRepository },
     { provide: PasswordHasher, useClass: BcryptPasswordHasher },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
   ],
 })
 export class AuthModule {}

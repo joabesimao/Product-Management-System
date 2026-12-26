@@ -1,7 +1,6 @@
-import { MiddlewareConsumer, Module } from '@nestjs/common';
+import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 
-import { AuthMiddleware } from './auth/auth.middleware';
 import { validateEnv } from './infra/config/env';
 import { PrismaModule } from './infra/nest/modules/prisma-module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -21,8 +20,4 @@ import { exceptionFilterProviders } from './shared/filters';
   ],
   providers: exceptionFilterProviders,
 })
-export class AppModule {
-  configure(consumer: MiddlewareConsumer) {
-    consumer.apply(AuthMiddleware).forRoutes('/products');
-  }
-}
+export class AppModule {}
