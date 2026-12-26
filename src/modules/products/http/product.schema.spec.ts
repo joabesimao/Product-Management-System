@@ -25,6 +25,20 @@ describe('createProductSchema', () => {
       createProductSchema.safeParse({ ...validProduct, stock: 1.5 }).success,
     ).toBe(false);
   });
+
+  it('accepts the largest stock the database can store', () => {
+    expect(
+      createProductSchema.safeParse({ ...validProduct, stock: 2147483647 })
+        .success,
+    ).toBe(true);
+  });
+
+  it('rejects a stock above the database limit', () => {
+    expect(
+      createProductSchema.safeParse({ ...validProduct, stock: 2147483648 })
+        .success,
+    ).toBe(false);
+  });
 });
 
 describe('updateProductSchema', () => {
@@ -46,5 +60,11 @@ describe('updateProductSchema', () => {
 
   it('applies the create rules to the provided fields', () => {
     expect(updateProductSchema.safeParse({ price: -5 }).success).toBe(false);
+  });
+
+  it('rejects a stock above the database limit', () => {
+    expect(updateProductSchema.safeParse({ stock: 2147483648 }).success).toBe(
+      false,
+    );
   });
 });
