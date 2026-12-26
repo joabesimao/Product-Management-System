@@ -5,12 +5,13 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import type { Response } from 'express';
-import { DomainError, NotFoundError } from '../errors';
+import { DomainError, EmailInUseError, NotFoundError } from '../errors';
 
 type DomainErrorClass = new (...args: never[]) => DomainError;
 
 const statusByError: Array<[DomainErrorClass, HttpStatus]> = [
   [NotFoundError, HttpStatus.NOT_FOUND],
+  [EmailInUseError, HttpStatus.CONFLICT],
 ];
 
 @Catch(DomainError)
