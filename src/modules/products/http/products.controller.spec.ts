@@ -1,4 +1,5 @@
 import { INestApplication, Logger } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import request from 'supertest';
@@ -7,6 +8,7 @@ import { DbDeleteProduct } from '../application/db-delete-product';
 import { DbLoadAllProduct } from '../application/db-load-all-product';
 import { DbLoadOneProduct } from '../application/db-load-one-product';
 import { DbUpdateProduct } from '../application/db-update-product';
+import { Public } from '../../../shared/decorators/public.decorator';
 import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
 import { ProductsController } from './products.controller';
@@ -225,4 +227,21 @@ describe('ProductsController', () => {
       );
     },
   );
+});
+
+describe('ProductsController access', () => {
+  it.each([
+    ['findAll', true],
+    ['findOne', true],
+    ['create', undefined],
+    ['update', undefined],
+    ['remove', undefined],
+  ] as const)('marks %s as public: %s', (method, expected) => {
+    const handler = Object.getOwnPropertyDescriptor(
+      ProductsController.prototype,
+      method,
+    )?.value as () => unknown;
+
+    expect(new Reflector().get(Public, handler)).toBe(expected);
+  });
 });
