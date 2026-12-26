@@ -128,23 +128,25 @@ http://localhost:3000
 
 ## Arquitetura
 
-O projeto segue os princípios da **Clean Architecture**:
+O projeto segue os princípios da **Clean Architecture**, organizado por funcionalidade:
 
 ```
 src/
-├── domain/ # Regras de negócio (entities, usecases, interfaces)
-├── data/ # Implementações dos use cases
-├── infra/ # Banco de dados, criptografia, validação, NestJS
-├── presentation/ # Controllers Clean (independentes do Nest)
-└── main/ # Bootstrap da aplicação
+├── modules/
+│   ├── auth/ # Cadastro e login
+│   └── products/ # Catálogo de produtos
+├── auth/ # Middleware que valida o token
+├── infra/ # Configuração, Prisma e módulos de infraestrutura
+├── shared/ # Erros, filtros, pipes e constantes comuns
+└── main.ts # Bootstrap da aplicação
 ```
 
-### 📌 Camadas
+### 📌 Camadas de cada módulo
 
-- **Domain**: não depende de nenhuma outra camada
-- **Data**: implementa regras do domínio
-- **Infra**: detalhes externos (Prisma, bcrypt, JWT, Nest)
-- **Presentation**: controllers independentes de framework
+- **domain**: modelos e contratos (classes abstratas), sem depender das outras camadas
+- **application**: casos de uso, que dependem dos contratos do domínio
+- **http**: controllers do Nest e schemas de validação
+- **infra**: implementações dos contratos (Prisma, bcrypt)
 
 ## 🔐 Autenticação
 
@@ -177,7 +179,7 @@ O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
 ## 🧪 Validação
 
-A validação dos dados é feita com **Zod**, pelo `ZodValidationPipe` (`src/shared/pipes`) e pelos schemas em `src/infra/nest/schemas`.
+A validação dos dados é feita com **Zod**, pelo `ZodValidationPipe` (`src/shared/pipes`) e pelos schemas na pasta `http` de cada módulo (`src/modules/*/http`).
 
 Exemplo:
 

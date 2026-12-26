@@ -3,8 +3,8 @@ import { ConfigModule } from '@nestjs/config';
 
 import { AuthMiddleware } from './auth/auth.middleware';
 import { validateEnv } from './infra/config/env';
-import { AuthModule } from './infra/nest/modules/auth-module';
 import { PrismaModule } from './infra/nest/modules/prisma-module';
+import { AuthModule } from './modules/auth/auth.module';
 import { ProductsModule } from './modules/products/products.module';
 import { exceptionFilterProviders } from './shared/filters';
 
