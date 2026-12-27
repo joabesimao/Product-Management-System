@@ -77,6 +77,24 @@ describe('createProductSchema', () => {
     ).toBe(false);
   });
 
+  it.each([0.01, 0.29, 1.1, 19.99, 1000000.07, 99999999.99])(
+    'accepts the price %d',
+    (price) => {
+      expect(
+        createProductSchema.safeParse({ ...validProduct, price }).success,
+      ).toBe(true);
+    },
+  );
+
+  it.each([0.001, 19.999, 0.1 + 0.2, 100000000])(
+    'rejects the price %d',
+    (price) => {
+      expect(
+        createProductSchema.safeParse({ ...validProduct, price }).success,
+      ).toBe(false);
+    },
+  );
+
   it('rejects a fractional stock', () => {
     expect(
       createProductSchema.safeParse({ ...validProduct, stock: 1.5 }).success,
@@ -117,6 +135,12 @@ describe('updateProductSchema', () => {
 
   it('applies the create rules to the provided fields', () => {
     expect(updateProductSchema.safeParse({ price: -5 }).success).toBe(false);
+  });
+
+  it('rejects a price with more than 2 decimal places', () => {
+    expect(updateProductSchema.safeParse({ price: 19.999 }).success).toBe(
+      false,
+    );
   });
 
   it('rejects a stock above the database limit', () => {

@@ -258,6 +258,7 @@ Exemplo:
 - Senha mínima
 - Campos desconhecidos removidos
 - Tipos do corpo não são convertidos (ex.: `"10"` não vira `10`); `page` e `limit`, que chegam como texto na URL, viram números
+- `price` maior que zero, com até 2 casas decimais e no máximo `99999999.99`
 
 ## 🗄️ Banco de Dados
 

@@ -6,11 +6,13 @@ const product = {
   id: 1,
   name: 'any_name',
   description: 'any_description',
-  price: 1,
+  price: 19.9,
   stock: 10,
   category: 'any_category',
   status: true,
 };
+
+const record = { ...product, price: new Prisma.Decimal('19.90') };
 
 const recordNotFound = () =>
   new Prisma.PrismaClientKnownRequestError('Record not found', {
@@ -37,7 +39,7 @@ describe('PrismaProductRepository', () => {
   describe('add', () => {
     it('creates the product with the model fields only', async () => {
       const { sut, prisma } = makeSut();
-      prisma.product.create.mockResolvedValueOnce(product);
+      prisma.product.create.mockResolvedValueOnce(record);
       const { id, ...data } = product;
 
       await expect(sut.add(product)).resolves.toEqual({ id, ...data });
@@ -48,7 +50,7 @@ describe('PrismaProductRepository', () => {
   describe('loadAll', () => {
     it('returns the requested slice in a stable order and the total', async () => {
       const { sut, prisma } = makeSut();
-      prisma.product.findMany.mockResolvedValueOnce([product]);
+      prisma.product.findMany.mockResolvedValueOnce([record]);
       prisma.product.count.mockResolvedValueOnce(21);
 
       await expect(sut.loadAll({ page: 3, limit: 10 })).resolves.toEqual({
@@ -65,7 +67,7 @@ describe('PrismaProductRepository', () => {
 
     it('applies the same filters to the items and the total', async () => {
       const { sut, prisma } = makeSut();
-      prisma.product.findMany.mockResolvedValueOnce([product]);
+      prisma.product.findMany.mockResolvedValueOnce([record]);
       prisma.product.count.mockResolvedValueOnce(1);
 
       await sut.loadAll({
@@ -131,7 +133,7 @@ describe('PrismaProductRepository', () => {
   describe('loadOne', () => {
     it('returns the product', async () => {
       const { sut, prisma } = makeSut();
-      prisma.product.findUnique.mockResolvedValueOnce(product);
+      prisma.product.findUnique.mockResolvedValueOnce(record);
 
       await expect(sut.loadOne(1)).resolves.toEqual(product);
     });
@@ -147,7 +149,7 @@ describe('PrismaProductRepository', () => {
   describe('update', () => {
     it('returns the updated product', async () => {
       const { sut, prisma } = makeSut();
-      prisma.product.update.mockResolvedValueOnce(product);
+      prisma.product.update.mockResolvedValueOnce(record);
 
       await expect(sut.update(1, { stock: 10 })).resolves.toEqual(product);
     });
@@ -170,7 +172,7 @@ describe('PrismaProductRepository', () => {
   describe('delete', () => {
     it('returns true when the product is deleted', async () => {
       const { sut, prisma } = makeSut();
-      prisma.product.delete.mockResolvedValueOnce(product);
+      prisma.product.delete.mockResolvedValueOnce(record);
 
       await expect(sut.delete(1)).resolves.toBe(true);
     });
