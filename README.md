@@ -153,6 +153,7 @@ O projeto segue os princípios da **Clean Architecture**, organizado por funcion
 src/
 ├── modules/
 │   ├── auth/ # Cadastro, login e guard que valida o token
+│   ├── cart/ # Carrinho de compras de cada conta
 │   └── products/ # Catálogo de produtos
 ├── infra/ # Configuração, Prisma e módulos de infraestrutura
 ├── shared/ # Decorators, erros, filtros, pipes e constantes comuns
@@ -247,6 +248,41 @@ Os filtros são opcionais e podem ser combinados:
 Exemplo: `GET /products?category=Food&search=coffee&sort=price_asc`
 
 `total` é a quantidade de produtos que atendem aos filtros, em todas as páginas. Uma página além da última responde `200` com `items` vazio; um valor inválido ou vazio (ex.: `?search=`) responde `400`, então omita o parâmetro que não for usar.
+
+## 🛒 Carrinho
+
+Cada conta tem um carrinho, guardado no banco. Todas as rotas exigem token e só acessam o carrinho da própria conta.
+
+| Método | Rota                     | Descrição                                    |
+| ------ | ------------------------ | -------------------------------------------- |
+| GET    | `/cart`                  | Ver o carrinho                               |
+| PUT    | `/cart/items/:productId` | Adicionar o produto ou trocar sua quantidade |
+| DELETE | `/cart/items/:productId` | Remover o produto do carrinho (`204`)        |
+
+O `PUT` recebe `{ "quantity": 2 }`, um inteiro de 1 a 999 que **substitui** a quantidade anterior, e responde com o carrinho atualizado:
+
+```json
+{
+  "items": [
+    {
+      "productId": 1,
+      "name": "Café",
+      "price": 19.9,
+      "stock": 8,
+      "quantity": 2,
+      "subtotal": 39.8,
+      "available": true
+    }
+  ],
+  "total": 39.8
+}
+```
+
+- Produto inexistente ou inativo responde `404`; quantidade acima do estoque, `409`.
+- Remover um produto que não está no carrinho responde `404`.
+- O carrinho **não reserva estoque** e mostra sempre o preço atual do produto.
+- `available` fica `false` quando o produto é desativado ou o estoque deixa de cobrir a quantidade. O item continua no carrinho e no `total`.
+- Um produto excluído do catálogo sai dos carrinhos.
 
 ## 🧪 Validação
 

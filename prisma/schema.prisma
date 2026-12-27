@@ -8,16 +8,17 @@ generator client {
 }
 
 model Product {
-  id          Int      @id @default(autoincrement())
+  id          Int        @id @default(autoincrement())
   name        String
   description String
-  price       Decimal  @db.Decimal(10, 2)
+  price       Decimal    @db.Decimal(10, 2)
   stock       Int
   category    String
   status      Boolean
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  searchText  String?  @default(dbgenerated())
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  searchText  String?    @default(dbgenerated())
+  cartItems   CartItem[]
 
   @@index([category, status])
   @@index([price, id])
@@ -31,9 +32,22 @@ enum Role {
 }
 
 model Account {
-  id       Int    @id @default(autoincrement())
-  name     String
-  email    String @unique
-  password String
-  role     Role   @default(CUSTOMER)
+  id        Int        @id @default(autoincrement())
+  name      String
+  email     String     @unique
+  password  String
+  role      Role       @default(CUSTOMER)
+  cartItems CartItem[]
+}
+
+model CartItem {
+  accountId Int
+  productId Int
+  quantity  Int
+  createdAt DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([accountId, productId])
+  @@index([productId])
 }

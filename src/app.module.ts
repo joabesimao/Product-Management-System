@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './infra/config/env';
 import { PrismaModule } from './infra/nest/modules/prisma-module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CartModule } from './modules/cart/cart.module';
 import { ProductsModule } from './modules/products/products.module';
 import { exceptionFilterProviders } from './shared/filters';
 
@@ -16,6 +17,7 @@ import { exceptionFilterProviders } from './shared/filters';
     }),
     PrismaModule,
     ProductsModule,
+    CartModule,
     AuthModule,
   ],
   providers: exceptionFilterProviders,

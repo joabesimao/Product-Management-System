@@ -21,5 +21,6 @@ import { PrismaProductRepository } from './infra/prisma-product.repository';
     DbDeleteProduct,
     { provide: ProductRepository, useClass: PrismaProductRepository },
   ],
+  exports: [DbLoadOneProduct],
 })
 export class ProductsModule {}
