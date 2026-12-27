@@ -58,6 +58,27 @@ describe('DbLoadOneProduct Usecase', () => {
     await expect(sut.loadOne(id)).rejects.toThrow(NotFoundError);
   });
 
+  test('Should throw NotFoundError if the product is inactive', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    jest
+      .spyOn(productRepositoryStub, 'loadOne')
+      .mockResolvedValueOnce({ ...makeOneProduct(), status: false });
+
+    await expect(sut.loadOne(id)).rejects.toThrow(NotFoundError);
+  });
+
+  test('Should load an inactive product when requested', async () => {
+    const { sut, productRepositoryStub } = makeSut();
+    const inactiveProduct = { ...makeOneProduct(), status: false };
+    jest
+      .spyOn(productRepositoryStub, 'loadOne')
+      .mockResolvedValueOnce(inactiveProduct);
+
+    await expect(sut.loadOne(id, { includeInactive: true })).resolves.toEqual(
+      inactiveProduct,
+    );
+  });
+
   test('Should throw if ProductRepository throws', async () => {
     const { sut, productRepositoryStub } = makeSut();
     jest
