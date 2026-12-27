@@ -8,17 +8,18 @@ generator client {
 }
 
 model Product {
-  id          Int        @id @default(autoincrement())
+  id          Int         @id @default(autoincrement())
   name        String
   description String
-  price       Decimal    @db.Decimal(10, 2)
+  price       Decimal     @db.Decimal(10, 2)
   stock       Int
   category    String
   status      Boolean
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-  searchText  String?    @default(dbgenerated())
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  searchText  String?     @default(dbgenerated())
   cartItems   CartItem[]
+  orderItems  OrderItem[]
 
   @@index([category, status])
   @@index([price, id])
@@ -38,6 +39,7 @@ model Account {
   password  String
   role      Role       @default(CUSTOMER)
   cartItems CartItem[]
+  orders    Order[]
 }
 
 model CartItem {
@@ -49,5 +51,40 @@ model CartItem {
   product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@id([accountId, productId])
+  @@index([productId])
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model Order {
+  id        Int         @id @default(autoincrement())
+  accountId Int
+  status    OrderStatus @default(PENDING)
+  total     Decimal     @db.Decimal(15, 2)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  account   Account     @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  items     OrderItem[]
+
+  @@index([accountId, id])
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  productId Int?
+  name      String
+  price     Decimal  @db.Decimal(10, 2)
+  quantity  Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
   @@index([productId])
 }

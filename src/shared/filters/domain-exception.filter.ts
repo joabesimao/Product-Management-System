@@ -8,9 +8,11 @@ import type { Response } from 'express';
 import {
   DomainError,
   EmailInUseError,
+  EmptyCartError,
   InsufficientStockError,
   NotFoundError,
   UnauthorizedError,
+  UnavailableItemsError,
 } from '../errors';
 
 type DomainErrorClass = new (...args: never[]) => DomainError;
@@ -19,6 +21,8 @@ const statusByError: Array<[DomainErrorClass, HttpStatus]> = [
   [NotFoundError, HttpStatus.NOT_FOUND],
   [EmailInUseError, HttpStatus.CONFLICT],
   [InsufficientStockError, HttpStatus.CONFLICT],
+  [EmptyCartError, HttpStatus.CONFLICT],
+  [UnavailableItemsError, HttpStatus.CONFLICT],
   [UnauthorizedError, HttpStatus.UNAUTHORIZED],
 ];
 

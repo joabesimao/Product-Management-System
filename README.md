@@ -154,6 +154,7 @@ src/
 ├── modules/
 │   ├── auth/ # Cadastro, login e guard que valida o token
 │   ├── cart/ # Carrinho de compras de cada conta
+│   ├── orders/ # Pedidos feitos a partir do carrinho
 │   └── products/ # Catálogo de produtos
 ├── infra/ # Configuração, Prisma e módulos de infraestrutura
 ├── shared/ # Decorators, erros, filtros, pipes e constantes comuns
@@ -283,6 +284,37 @@ O `PUT` recebe `{ "quantity": 2 }`, um inteiro de 1 a 999 que **substitui** a qu
 - O carrinho **não reserva estoque** e mostra sempre o preço atual do produto.
 - `available` fica `false` quando o produto é desativado ou o estoque deixa de cobrir a quantidade. O item continua no carrinho e no `total`.
 - Um produto excluído do catálogo sai dos carrinhos.
+
+## 📋 Pedidos
+
+| Método | Rota      | Descrição                                        |
+| ------ | --------- | ------------------------------------------------ |
+| POST   | `/orders` | Transforma o carrinho da conta em pedido (`201`) |
+
+A rota exige token e não recebe corpo: os itens vêm do carrinho, e os preços, do catálogo.
+
+```json
+{
+  "id": 1,
+  "status": "PENDING",
+  "items": [
+    {
+      "productId": 1,
+      "name": "Café",
+      "price": 19.9,
+      "quantity": 2,
+      "subtotal": 39.8
+    }
+  ],
+  "total": 39.8,
+  "createdAt": "2026-12-27T18:00:00.000Z"
+}
+```
+
+- Criar o pedido, baixar o estoque e esvaziar o carrinho acontecem em uma única transação: se algo falhar, nada muda.
+- Se algum item estiver indisponível, responde `409` (`UnavailableItemsError`); consulte `available` em `GET /cart` para saber qual. Carrinho vazio também responde `409` (`EmptyCartError`).
+- O pedido guarda o nome e o preço do momento da compra. Se o produto for excluído depois, o item continua no pedido, com `productId` nulo.
+- O pagamento ainda não é integrado: todo pedido começa como `PENDING`.
 
 ## 🧪 Validação
 

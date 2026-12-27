@@ -1,0 +1,39 @@
+import { EmptyCartError, UnavailableItemsError } from '../../../shared/errors';
+import { buildCart, Cart, CartLine } from '../../cart/domain/cart';
+
+export const OrderStatus = {
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  SHIPPED: 'SHIPPED',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
+
+export interface OrderItem {
+  productId: number | null;
+  name: string;
+  price: number;
+  quantity: number;
+  subtotal: number;
+}
+
+export interface Order {
+  id: number;
+  status: OrderStatus;
+  items: OrderItem[];
+  total: number;
+  createdAt: Date;
+}
+
+export const checkOut = (lines: CartLine[]): Cart => {
+  const cart = buildCart(lines);
+  if (cart.items.length === 0) {
+    throw new EmptyCartError();
+  }
+  if (cart.items.some(({ available }) => !available)) {
+    throw new UnavailableItemsError();
+  }
+  return cart;
+};

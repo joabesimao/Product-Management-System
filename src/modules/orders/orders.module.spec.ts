@@ -1,0 +1,22 @@
+import { Test } from '@nestjs/testing';
+import { PrismaService } from '../../infra/db/prisma/prisma-service';
+import { OrdersModule } from './orders.module';
+import { OrderRepository } from './domain/order.repository';
+import { OrdersController } from './http/orders.controller';
+import { PrismaOrderRepository } from './infra/prisma-order.repository';
+
+describe('OrdersModule', () => {
+  it('resolves the controller and the Prisma repository', async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [OrdersModule],
+    })
+      .overrideProvider(PrismaService)
+      .useValue({})
+      .compile();
+
+    expect(moduleRef.get(OrdersController)).toBeInstanceOf(OrdersController);
+    expect(moduleRef.get(OrderRepository)).toBeInstanceOf(
+      PrismaOrderRepository,
+    );
+  });
+});
