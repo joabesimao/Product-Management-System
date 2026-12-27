@@ -2,6 +2,7 @@ import { ArgumentsHost } from '@nestjs/common';
 import {
   DomainError,
   EmailInUseError,
+  InsufficientStockError,
   NotFoundError,
   UnauthorizedError,
 } from '../errors';
@@ -48,6 +49,19 @@ describe('DomainExceptionFilter', () => {
       statusCode: 409,
       error: 'EmailInUseError',
       message: 'Email is already in use',
+    });
+  });
+
+  it('responds 409 for InsufficientStockError', () => {
+    const { host, status, json } = makeHost();
+
+    sut.catch(new InsufficientStockError(), host);
+
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith({
+      statusCode: 409,
+      error: 'InsufficientStockError',
+      message: 'Not enough stock',
     });
   });
 
