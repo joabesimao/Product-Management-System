@@ -50,8 +50,15 @@ describe('DbLoadAllProduct Usecase', () => {
   test('Should call ProductRepository with correct values', async () => {
     const { sut, productRepositoryStub } = makeSut();
     const loadAllSpy = jest.spyOn(productRepositoryStub, 'loadAll');
-    await sut.load({ page: 2, limit: 10 });
-    expect(loadAllSpy).toHaveBeenCalledWith({ page: 2, limit: 10 });
+    const query = {
+      page: 2,
+      limit: 10,
+      category: 'any_category',
+      search: 'any',
+      sort: 'newest' as const,
+    };
+    await sut.load(query);
+    expect(loadAllSpy).toHaveBeenCalledWith(query);
   });
 
   test('Should return the page with its pagination data on success', async () => {

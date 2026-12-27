@@ -18,6 +18,22 @@ describe('listProductsSchema', () => {
     expect(listProductsSchema.parse({})).toEqual({ page: 1, limit: 20 });
   });
 
+  it('accepts the filters and trims the search', () => {
+    expect(
+      listProductsSchema.parse({
+        category: 'Food',
+        search: ' coffee ',
+        sort: 'price_asc',
+      }),
+    ).toEqual({
+      page: 1,
+      limit: 20,
+      category: 'Food',
+      search: 'coffee',
+      sort: 'price_asc',
+    });
+  });
+
   it('accepts the largest page', () => {
     expect(listProductsSchema.parse({ page: '2147483647' }).page).toBe(
       2147483647,
@@ -37,6 +53,14 @@ describe('listProductsSchema', () => {
     { page: '' },
     { page: ['1', '2'] },
     { page: '2147483648' },
+    { category: '' },
+    { category: 'a\0b' },
+    { category: ['a', 'b'] },
+    { search: '   ' },
+    { search: 'a\0b' },
+    { search: 'a'.repeat(101) },
+    { sort: 'name' },
+    { sort: '' },
   ])('rejects %j', (query) => {
     expect(listProductsSchema.safeParse(query).success).toBe(false);
   });

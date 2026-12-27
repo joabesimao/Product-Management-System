@@ -219,9 +219,9 @@ CRUD completo de produtos.
 
 O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
-### Paginação
+### Paginação, filtros e ordenação
 
-`GET /products` devolve uma página por vez, em ordem de `id`:
+`GET /products` devolve uma página por vez, por padrão em ordem de `id`:
 
 | Parâmetro | Padrão | Regra                 |
 | --------- | ------ | --------------------- |
@@ -232,7 +232,17 @@ O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 { "items": [], "total": 57, "page": 1, "limit": 20 }
 ```
 
-`total` é a quantidade de produtos em todas as páginas. Uma página além da última responde `200` com `items` vazio; um valor inválido responde `400`.
+Os filtros são opcionais e podem ser combinados:
+
+| Parâmetro  | Regra                                                                                                     |
+| ---------- | --------------------------------------------------------------------------------------------------------- |
+| `category` | Categoria exata, diferenciando maiúsculas                                                                 |
+| `search`   | Trecho do nome ou da descrição, sem diferenciar maiúsculas, mas diferenciando acentos; até 100 caracteres |
+| `sort`     | `newest` (mais recentes), `price_asc` (menor preço) ou `price_desc` (maior preço)                         |
+
+Exemplo: `GET /products?category=Food&search=coffee&sort=price_asc`
+
+`total` é a quantidade de produtos que atendem aos filtros, em todas as páginas. Uma página além da última responde `200` com `items` vazio; um valor inválido ou vazio (ex.: `?search=`) responde `400`, então omita o parâmetro que não for usar.
 
 ## 🧪 Validação
 
@@ -243,7 +253,7 @@ Exemplo:
 - Email obrigatório
 - Senha mínima
 - Campos desconhecidos removidos
-- Tipos do corpo não são convertidos (ex.: `"10"` não vira `10`); os parâmetros de paginação, que chegam como texto na URL, viram números
+- Tipos do corpo não são convertidos (ex.: `"10"` não vira `10`); `page` e `limit`, que chegam como texto na URL, viram números
 
 ## 🗄️ Banco de Dados
 

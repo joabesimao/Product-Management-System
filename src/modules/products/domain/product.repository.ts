@@ -1,8 +1,8 @@
-import { Pagination, Product, ProductList, ProductModel } from './product';
+import { Product, ProductList, ProductModel, ProductQuery } from './product';
 
 export abstract class ProductRepository {
   abstract add(product: ProductModel): Promise<Product>;
-  abstract loadAll(pagination: Pagination): Promise<ProductList>;
+  abstract loadAll(query: ProductQuery): Promise<ProductList>;
   abstract loadOne(id: number): Promise<Product | null>;
   abstract update(
     id: number,

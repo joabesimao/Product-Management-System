@@ -22,6 +22,16 @@ export interface Pagination {
   limit: number;
 }
 
+export const PRODUCT_SORTS = ['newest', 'price_asc', 'price_desc'] as const;
+
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
+export interface ProductQuery extends Pagination {
+  category?: string;
+  search?: string;
+  sort?: ProductSort;
+}
+
 export interface ProductList {
   items: Product[];
   total: number;
