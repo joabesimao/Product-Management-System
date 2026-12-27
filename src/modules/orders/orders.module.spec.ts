@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { PrismaService } from '../../infra/db/prisma/prisma-service';
 import { OrdersModule } from './orders.module';
 import { OrderRepository } from './domain/order.repository';
+import { AdminOrdersController } from './http/admin-orders.controller';
 import { OrdersController } from './http/orders.controller';
 import { PrismaOrderRepository } from './infra/prisma-order.repository';
 
@@ -15,6 +16,9 @@ describe('OrdersModule', () => {
       .compile();
 
     expect(moduleRef.get(OrdersController)).toBeInstanceOf(OrdersController);
+    expect(moduleRef.get(AdminOrdersController)).toBeInstanceOf(
+      AdminOrdersController,
+    );
     expect(moduleRef.get(OrderRepository)).toBeInstanceOf(
       PrismaOrderRepository,
     );

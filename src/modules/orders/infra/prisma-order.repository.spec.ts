@@ -112,4 +112,90 @@ describe('PrismaOrderRepository', () => {
     expect(tx.cartItem.deleteMany).not.toHaveBeenCalled();
     expect(tx.order.create).not.toHaveBeenCalled();
   });
+
+  describe('queries', () => {
+    const record = {
+      id: 10,
+      accountId: 1,
+      status: 'PAID',
+      total: new Prisma.Decimal('19.90'),
+      createdAt,
+      updatedAt: createdAt,
+      items: [],
+    };
+    const account = { id: 1, name: 'any_name', email: 'any@mail.com' };
+    const order = { id: 10, status: 'PAID', items: [], total: 19.9, createdAt };
+    const query = { page: 3, limit: 10, status: 'PAID' } as const;
+    const page = { orderBy: { id: 'desc' }, skip: 20, take: 10 };
+
+    const makeQuerySut = () => {
+      const orders = {
+        findMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(21),
+        findUnique: jest.fn(),
+      };
+      const sut = new PrismaOrderRepository({
+        order: orders,
+      } as unknown as PrismaService);
+      return { sut, orders };
+    };
+
+    it('lists the orders of one account, newest first', async () => {
+      const { sut, orders } = makeQuerySut();
+      orders.findMany.mockResolvedValueOnce([record]);
+
+      await expect(sut.loadByAccount(1, query)).resolves.toEqual({
+        items: [order],
+        total: 21,
+      });
+      const where = { accountId: 1, status: 'PAID' };
+      expect(orders.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where, ...page }),
+      );
+      expect(orders.count).toHaveBeenCalledWith({ where });
+    });
+
+    it('lists the orders of every account with the customer', async () => {
+      const { sut, orders } = makeQuerySut();
+      orders.findMany.mockResolvedValueOnce([{ ...record, account }]);
+
+      await expect(sut.loadAll(query)).resolves.toEqual({
+        items: [{ ...order, customer: account }],
+        total: 21,
+      });
+      const where = { status: 'PAID' };
+      expect(orders.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where, ...page }),
+      );
+      expect(orders.count).toHaveBeenCalledWith({ where });
+    });
+
+    it('searches an order only within the account', async () => {
+      const { sut, orders } = makeQuerySut();
+      orders.findUnique.mockResolvedValueOnce(record);
+
+      await expect(sut.loadOneByAccount(1, 10)).resolves.toEqual(order);
+      expect(orders.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 10, accountId: 1 } }),
+      );
+    });
+
+    it('returns any order with the customer', async () => {
+      const { sut, orders } = makeQuerySut();
+      orders.findUnique.mockResolvedValueOnce({ ...record, account });
+
+      await expect(sut.loadOne(10)).resolves.toEqual({
+        ...order,
+        customer: account,
+      });
+    });
+
+    it('returns null when the order does not exist', async () => {
+      const { sut, orders } = makeQuerySut();
+      orders.findUnique.mockResolvedValue(null);
+
+      await expect(sut.loadOneByAccount(1, 10)).resolves.toBeNull();
+      await expect(sut.loadOne(10)).resolves.toBeNull();
+    });
+  });
 });

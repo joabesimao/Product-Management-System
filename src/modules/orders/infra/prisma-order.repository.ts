@@ -2,12 +2,29 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import { CartLine } from '../../cart/domain/cart';
-import { checkOut, Order } from '../domain/order';
+import {
+  checkOut,
+  CustomerOrder,
+  Order,
+  OrderList,
+  OrderQuery,
+} from '../domain/order';
 import { OrderRepository } from '../domain/order.repository';
 
 const TRANSACTION_OPTIONS = { maxWait: 5_000, timeout: 10_000 };
 
-type OrderRecord = Prisma.OrderGetPayload<{ include: { items: true } }>;
+const WITH_ITEMS = {
+  items: { orderBy: { id: 'asc' } },
+} satisfies Prisma.OrderInclude;
+const WITH_CUSTOMER = {
+  ...WITH_ITEMS,
+  account: { select: { id: true, name: true, email: true } },
+} satisfies Prisma.OrderInclude;
+
+type OrderRecord = Prisma.OrderGetPayload<{ include: typeof WITH_ITEMS }>;
+type CustomerOrderRecord = Prisma.OrderGetPayload<{
+  include: typeof WITH_CUSTOMER;
+}>;
 type ProductRow = Omit<CartLine, 'price' | 'quantity'> & {
   price: Prisma.Decimal;
 };
@@ -31,6 +48,17 @@ const toOrder = ({
   })),
   total: total.toNumber(),
   createdAt,
+});
+
+const toCustomerOrder = (record: CustomerOrderRecord): CustomerOrder => ({
+  ...toOrder(record),
+  customer: record.account,
+});
+
+const pageArgs = ({ page, limit }: OrderQuery) => ({
+  orderBy: { id: 'desc' } as const,
+  skip: (page - 1) * limit,
+  take: limit,
 });
 
 const lockAccount = (tx: Prisma.TransactionClient, accountId: number) =>
@@ -118,9 +146,54 @@ export class PrismaOrderRepository implements OrderRepository {
             },
           },
         },
-        include: { items: { orderBy: { id: 'asc' } } },
+        include: WITH_ITEMS,
       });
     }, TRANSACTION_OPTIONS);
     return toOrder(record);
+  }
+
+  async loadByAccount(
+    accountId: number,
+    query: OrderQuery,
+  ): Promise<OrderList> {
+    const where = { accountId, status: query.status };
+    const [records, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        include: WITH_ITEMS,
+        ...pageArgs(query),
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+    return { items: records.map(toOrder), total };
+  }
+
+  async loadOneByAccount(accountId: number, id: number): Promise<Order | null> {
+    const record = await this.prisma.order.findUnique({
+      where: { id, accountId },
+      include: WITH_ITEMS,
+    });
+    return record && toOrder(record);
+  }
+
+  async loadAll(query: OrderQuery): Promise<OrderList<CustomerOrder>> {
+    const where = { status: query.status };
+    const [records, total] = await Promise.all([
+      this.prisma.order.findMany({
+        where,
+        include: WITH_CUSTOMER,
+        ...pageArgs(query),
+      }),
+      this.prisma.order.count({ where }),
+    ]);
+    return { items: records.map(toCustomerOrder), total };
+  }
+
+  async loadOne(id: number): Promise<CustomerOrder | null> {
+    const record = await this.prisma.order.findUnique({
+      where: { id },
+      include: WITH_CUSTOMER,
+    });
+    return record && toCustomerOrder(record);
   }
 }

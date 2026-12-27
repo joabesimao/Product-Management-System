@@ -73,6 +73,7 @@ model Order {
   items     OrderItem[]
 
   @@index([accountId, id])
+  @@index([status, id])
 }
 
 model OrderItem {
