@@ -17,6 +17,10 @@ model Product {
   status      Boolean
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
+  @@index([category, status])
+  @@index([price, id])
+  @@index([createdAt, id])
 }
 
 enum Role {
