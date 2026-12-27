@@ -8,8 +8,12 @@ import { Role } from '../../../shared/constants/role';
 import { UnavailableItemsError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
+import { RolesGuard } from '../../auth/http/roles.guard';
+import { DbLoadAccountOrders } from '../application/db-load-account-orders';
+import { DbLoadOrders } from '../application/db-load-orders';
 import { DbPlaceOrder } from '../application/db-place-order';
 import { OrderRepository } from '../domain/order.repository';
+import { AdminOrdersController } from './admin-orders.controller';
 import { OrdersController } from './orders.controller';
 
 const order = {
@@ -20,32 +24,65 @@ const order = {
   createdAt: '2026-12-27T12:00:00.000Z',
 };
 
-describe('OrdersController', () => {
+const customerOrder = {
+  ...order,
+  customer: { id: 7, name: 'any_name', email: 'any@mail.com' },
+};
+const notFound = {
+  statusCode: 404,
+  error: 'NotFoundError',
+  message: 'Order not found',
+};
+
+describe('Orders controllers', () => {
   const createFromCart = jest.fn();
+  const loadByAccount = jest.fn();
+  const loadOneByAccount = jest.fn();
+  const loadAll = jest.fn();
+  const loadOne = jest.fn();
   let app: INestApplication<Server>;
   let authorization: string;
+  let adminAuthorization: string;
+
+  const get = (path: string, token = authorization) =>
+    request(app.getHttpServer()).get(path).set('Authorization', token);
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [JwtModule.register({ secret: 'any_secret' })],
-      controllers: [OrdersController],
+      controllers: [OrdersController, AdminOrdersController],
       providers: [
         ...exceptionFilterProviders,
         DbPlaceOrder,
+        DbLoadAccountOrders,
+        DbLoadOrders,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
-        { provide: OrderRepository, useValue: { createFromCart } },
+        { provide: APP_GUARD, useClass: RolesGuard },
+        {
+          provide: OrderRepository,
+          useValue: {
+            createFromCart,
+            loadByAccount,
+            loadOneByAccount,
+            loadAll,
+            loadOne,
+          },
+        },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
-    const token = moduleRef
-      .get(JwtService)
-      .sign({ sub: 7, role: Role.CUSTOMER });
-    authorization = `Bearer ${token}`;
+    const jwtService = moduleRef.get(JwtService);
+    authorization = `Bearer ${jwtService.sign({ sub: 7, role: Role.CUSTOMER })}`;
+    adminAuthorization = `Bearer ${jwtService.sign({ sub: 1, role: Role.ADMIN })}`;
   });
 
   beforeEach(() => {
     createFromCart.mockReset().mockResolvedValue(order);
+    loadByAccount.mockReset().mockResolvedValue({ items: [order], total: 6 });
+    loadOneByAccount.mockReset().mockResolvedValue(order);
+    loadAll.mockReset().mockResolvedValue({ items: [customerOrder], total: 6 });
+    loadOne.mockReset().mockResolvedValue(customerOrder);
   });
 
   afterAll(() => app.close());
@@ -74,9 +111,94 @@ describe('OrdersController', () => {
       });
   });
 
-  it('requires a token', async () => {
-    await request(app.getHttpServer()).post('/orders').expect(401);
+  it('lists only the orders of the token account', async () => {
+    await get('/orders?page=2&limit=5&status=PAID&accountId=99').expect(200, {
+      items: [order],
+      total: 6,
+      page: 2,
+      limit: 5,
+    });
 
-    expect(createFromCart).not.toHaveBeenCalled();
+    expect(loadByAccount).toHaveBeenCalledWith(7, {
+      page: 2,
+      limit: 5,
+      status: 'PAID',
+    });
+    expect(loadAll).not.toHaveBeenCalled();
+  });
+
+  it('returns an order of the token account', async () => {
+    await get('/orders/10').expect(200, order);
+
+    expect(loadOneByAccount).toHaveBeenCalledWith(7, 10);
+    expect(loadOne).not.toHaveBeenCalled();
+  });
+
+  it('responds 404 for an order the account does not own', async () => {
+    loadOneByAccount.mockResolvedValue(null);
+
+    await get('/orders/10').expect(404, notFound);
+  });
+
+  it('lists the orders of every account to an admin', async () => {
+    await get('/admin/orders?status=PENDING', adminAuthorization).expect(200, {
+      items: [customerOrder],
+      total: 6,
+      page: 1,
+      limit: 20,
+    });
+
+    expect(loadAll).toHaveBeenCalledWith({
+      page: 1,
+      limit: 20,
+      status: 'PENDING',
+    });
+  });
+
+  it('returns any order to an admin', async () => {
+    await get('/admin/orders/10', adminAuthorization).expect(
+      200,
+      customerOrder,
+    );
+
+    expect(loadOne).toHaveBeenCalledWith(10);
+  });
+
+  it('responds 404 to an admin when the order does not exist', async () => {
+    loadOne.mockResolvedValue(null);
+
+    await get('/admin/orders/10', adminAuthorization).expect(404, notFound);
+  });
+
+  it.each(['/admin/orders', '/admin/orders/10'])(
+    'forbids %s to customers',
+    async (path) => {
+      await get(path).expect(403);
+
+      expect(loadAll).not.toHaveBeenCalled();
+      expect(loadOne).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    '/orders?status=paid',
+    '/orders?status=',
+    '/orders?page=0',
+    '/orders?limit=101',
+    '/orders/abc',
+    '/admin/orders?status=OTHER',
+    '/admin/orders/0',
+  ])('rejects %s', async (path) => {
+    await get(path, adminAuthorization).expect(400);
+  });
+
+  it.each([
+    ['post', '/orders'],
+    ['get', '/orders'],
+    ['get', '/orders/10'],
+    ['get', '/admin/orders'],
+    ['get', '/admin/orders/10'],
+  ] as const)('requires a token on %s %s', async (method, path) => {
+    await request(app.getHttpServer())[method](path).expect(401);
   });
 });

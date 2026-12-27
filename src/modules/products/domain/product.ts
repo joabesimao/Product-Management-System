@@ -1,3 +1,5 @@
+import type { Pagination } from '../../../shared/pagination/pagination';
+
 export interface ProductModel {
   name: string;
   description: string;
@@ -15,11 +17,6 @@ export interface Product {
   stock: number;
   category: string;
   status: boolean;
-}
-
-export interface Pagination {
-  page: number;
-  limit: number;
 }
 
 export const PRODUCT_SORTS = ['newest', 'price_asc', 'price_desc'] as const;

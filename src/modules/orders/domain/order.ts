@@ -1,4 +1,5 @@
 import { EmptyCartError, UnavailableItemsError } from '../../../shared/errors';
+import type { Pagination } from '../../../shared/pagination/pagination';
 import { buildCart, Cart, CartLine } from '../../cart/domain/cart';
 
 export const OrderStatus = {
@@ -26,6 +27,27 @@ export interface Order {
   total: number;
   createdAt: Date;
 }
+
+export interface Customer {
+  id: number;
+  name: string;
+  email: string;
+}
+
+export interface CustomerOrder extends Order {
+  customer: Customer;
+}
+
+export interface OrderQuery extends Pagination {
+  status?: OrderStatus;
+}
+
+export interface OrderList<T extends Order = Order> {
+  items: T[];
+  total: number;
+}
+
+export type OrderPage<T extends Order = Order> = OrderList<T> & Pagination;
 
 export const checkOut = (lines: CartLine[]): Cart => {
   const cart = buildCart(lines);

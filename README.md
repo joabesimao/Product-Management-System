@@ -178,10 +178,10 @@ Toda rota exige token, exceto as marcadas com `@Public()`: cadastro, login e lei
 
 ### Papéis
 
-| Papel      | Permissões                                                    |
-| ---------- | ------------------------------------------------------------- |
-| `CUSTOMER` | Padrão de todo cadastro; não altera produtos                  |
-| `ADMIN`    | Também vê produtos inativos, cria, atualiza e remove produtos |
+| Papel      | Permissões                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------- |
+| `CUSTOMER` | Padrão de todo cadastro; não altera produtos                                                  |
+| `ADMIN`    | Também vê produtos inativos e os pedidos de todas as contas, cria, atualiza e remove produtos |
 
 Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéis. O papel vai no token, que vale 1 hora: tokens já emitidos mantêm o papel antigo até expirar.
 
@@ -287,11 +287,15 @@ O `PUT` recebe `{ "quantity": 2 }`, um inteiro de 1 a 999 que **substitui** a qu
 
 ## 📋 Pedidos
 
-| Método | Rota      | Descrição                                        |
-| ------ | --------- | ------------------------------------------------ |
-| POST   | `/orders` | Transforma o carrinho da conta em pedido (`201`) |
+| Método | Rota                | Acesso       | Descrição                                |
+| ------ | ------------------- | ------------ | ---------------------------------------- |
+| POST   | `/orders`           | Conta logada | Transformar o carrinho em pedido (`201`) |
+| GET    | `/orders`           | Conta logada | Listar os próprios pedidos               |
+| GET    | `/orders/:id`       | Conta logada | Buscar um pedido próprio                 |
+| GET    | `/admin/orders`     | `ADMIN`      | Listar os pedidos de todas as contas     |
+| GET    | `/admin/orders/:id` | `ADMIN`      | Buscar qualquer pedido                   |
 
-A rota exige token e não recebe corpo: os itens vêm do carrinho, e os preços, do catálogo.
+O `POST` não recebe corpo: os itens vêm do carrinho, e os preços, do catálogo.
 
 ```json
 {
@@ -315,6 +319,9 @@ A rota exige token e não recebe corpo: os itens vêm do carrinho, e os preços,
 - Se algum item estiver indisponível, responde `409` (`UnavailableItemsError`); consulte `available` em `GET /cart` para saber qual. Carrinho vazio também responde `409` (`EmptyCartError`).
 - O pedido guarda o nome e o preço do momento da compra. Se o produto for excluído depois, o item continua no pedido, com `productId` nulo.
 - O pagamento ainda não é integrado: todo pedido começa como `PENDING`.
+- As listas vêm do pedido mais recente para o mais antigo, com `page` e `limit` como na lista de produtos, e aceitam o filtro `status` (`PENDING`, `PAID`, `SHIPPED`, `DELIVERED` ou `CANCELLED`).
+- Em `/orders/:id`, um pedido de outra conta responde `404`, como se não existisse.
+- As rotas de administrador incluem `customer`, com `id`, `name` e `email` de quem comprou.
 
 ## 🧪 Validação
 
