@@ -24,6 +24,7 @@ const input = {
   status: true,
 };
 const product = { id: 1, ...input };
+const productPage = { items: [product], total: 1, page: 1, limit: 20 };
 
 const invalidIdBody = {
   message: 'Validation failed',
@@ -61,7 +62,7 @@ describe('ProductsController', () => {
 
   beforeEach(() => {
     add.mockReset().mockResolvedValue(product);
-    load.mockReset().mockResolvedValue([product]);
+    load.mockReset().mockResolvedValue(productPage);
     loadOne.mockReset().mockResolvedValue(product);
     update.mockReset().mockResolvedValue(product);
     remove.mockReset().mockResolvedValue(undefined);
@@ -112,10 +113,34 @@ describe('ProductsController', () => {
   });
 
   describe('GET /products', () => {
-    it('lists the products', async () => {
+    it('lists the first page by default', async () => {
       await request(app.getHttpServer())
         .get('/products')
-        .expect(200, [product]);
+        .expect(200, productPage);
+
+      expect(load).toHaveBeenCalledWith({ page: 1, limit: 20 });
+    });
+
+    it('passes the requested page and limit as numbers', async () => {
+      await request(app.getHttpServer())
+        .get('/products?page=3&limit=50')
+        .expect(200);
+
+      expect(load).toHaveBeenCalledWith({ page: 3, limit: 50 });
+    });
+
+    it('rejects an invalid pagination', async () => {
+      await request(app.getHttpServer())
+        .get('/products?page=0&limit=101')
+        .expect(400, {
+          message: 'Validation failed',
+          errors: [
+            'page: must be a positive integer',
+            'limit: Too big: expected number to be <=100',
+          ],
+        });
+
+      expect(load).not.toHaveBeenCalled();
     });
   });
 

@@ -219,6 +219,21 @@ CRUD completo de produtos.
 
 O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
+### Paginação
+
+`GET /products` devolve uma página por vez, em ordem de `id`:
+
+| Parâmetro | Padrão | Regra                 |
+| --------- | ------ | --------------------- |
+| `page`    | `1`    | Inteiro a partir de 1 |
+| `limit`   | `20`   | Inteiro de 1 a 100    |
+
+```json
+{ "items": [], "total": 57, "page": 1, "limit": 20 }
+```
+
+`total` é a quantidade de produtos em todas as páginas. Uma página além da última responde `200` com `items` vazio; um valor inválido responde `400`.
+
 ## 🧪 Validação
 
 A validação dos dados é feita com **Zod**, pelo `ZodValidationPipe` (`src/shared/pipes`) e pelos schemas na pasta `http` de cada módulo (`src/modules/*/http`).
@@ -228,7 +243,7 @@ Exemplo:
 - Email obrigatório
 - Senha mínima
 - Campos desconhecidos removidos
-- Tipos não são convertidos (ex.: `"10"` não vira `10`)
+- Tipos do corpo não são convertidos (ex.: `"10"` não vira `10`); os parâmetros de paginação, que chegam como texto na URL, viram números
 
 ## 🗄️ Banco de Dados
 
@@ -258,11 +273,11 @@ curl --location 'http://localhost:3000/auth/login' \
 
 Obs: criar, atualizar e remover produtos exige uma conta `ADMIN`. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos é pública.
 
-### Buscar todos os produtos:
+### Listar produtos:
 
 ```javascript
 curl --request GET \
- --url http://localhost:3000/products \
+ --url 'http://localhost:3000/products?page=1&limit=20' \
  --header 'User-Agent: insomnia/12.3.0'
 ```
 

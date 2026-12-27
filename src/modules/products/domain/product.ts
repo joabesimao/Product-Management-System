@@ -16,3 +16,15 @@ export interface Product {
   category: string;
   status: boolean;
 }
+
+export interface Pagination {
+  page: number;
+  limit: number;
+}
+
+export interface ProductList {
+  items: Product[];
+  total: number;
+}
+
+export type ProductPage = ProductList & Pagination;
