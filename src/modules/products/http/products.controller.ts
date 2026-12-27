@@ -8,8 +8,9 @@ import {
   Param,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
-import type { Product } from '../domain/product';
+import type { Product, ProductPage } from '../domain/product';
 import { DbAddProduct } from '../application/db-add-product';
 import { DbDeleteProduct } from '../application/db-delete-product';
 import { DbLoadAllProduct } from '../application/db-load-all-product';
@@ -17,8 +18,10 @@ import { DbLoadOneProduct } from '../application/db-load-one-product';
 import { DbUpdateProduct } from '../application/db-update-product';
 import {
   createProductSchema,
+  listProductsSchema,
   updateProductSchema,
   type CreateProductInput,
+  type ListProductsQuery,
   type UpdateProductInput,
 } from './product.schema';
 import { Role } from '../../../shared/constants/role';
@@ -47,8 +50,10 @@ export class ProductsController {
 
   @Public()
   @Get()
-  findAll(): Promise<Product[]> {
-    return this.loadAllProduct.load();
+  findAll(
+    @Query(new ZodValidationPipe(listProductsSchema)) query: ListProductsQuery,
+  ): Promise<ProductPage> {
+    return this.loadAllProduct.load(query);
   }
 
   @Public()

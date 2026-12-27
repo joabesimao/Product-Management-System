@@ -1,4 +1,8 @@
-import { createProductSchema, updateProductSchema } from './product.schema';
+import {
+  createProductSchema,
+  listProductsSchema,
+  updateProductSchema,
+} from './product.schema';
 
 const validProduct = {
   name: 'Coffee',
@@ -8,6 +12,35 @@ const validProduct = {
   category: 'Food',
   status: true,
 };
+
+describe('listProductsSchema', () => {
+  it('uses the defaults when the query is empty', () => {
+    expect(listProductsSchema.parse({})).toEqual({ page: 1, limit: 20 });
+  });
+
+  it('accepts the largest page', () => {
+    expect(listProductsSchema.parse({ page: '2147483647' }).page).toBe(
+      2147483647,
+    );
+  });
+
+  it('accepts the largest limit', () => {
+    expect(listProductsSchema.parse({ limit: '100' }).limit).toBe(100);
+  });
+
+  it.each([
+    { limit: '101' },
+    { limit: '0' },
+    { page: '-1' },
+    { page: '1.5' },
+    { page: 'abc' },
+    { page: '' },
+    { page: ['1', '2'] },
+    { page: '2147483648' },
+  ])('rejects %j', (query) => {
+    expect(listProductsSchema.safeParse(query).success).toBe(false);
+  });
+});
 
 describe('createProductSchema', () => {
   it('accepts a valid product', () => {

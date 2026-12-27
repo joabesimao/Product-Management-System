@@ -23,6 +23,7 @@ const makeSut = () => {
     product: {
       create: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
@@ -45,11 +46,20 @@ describe('PrismaProductRepository', () => {
   });
 
   describe('loadAll', () => {
-    it('returns the products', async () => {
+    it('returns the requested slice in a stable order and the total', async () => {
       const { sut, prisma } = makeSut();
       prisma.product.findMany.mockResolvedValueOnce([product]);
+      prisma.product.count.mockResolvedValueOnce(21);
 
-      await expect(sut.loadAll()).resolves.toEqual([product]);
+      await expect(sut.loadAll({ page: 3, limit: 10 })).resolves.toEqual({
+        items: [product],
+        total: 21,
+      });
+      expect(prisma.product.findMany).toHaveBeenCalledWith({
+        orderBy: { id: 'asc' },
+        skip: 20,
+        take: 10,
+      });
     });
   });
 

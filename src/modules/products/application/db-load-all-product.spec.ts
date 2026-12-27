@@ -34,7 +34,7 @@ const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
   loadOne: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
-  loadAll: jest.fn().mockResolvedValue(makeProductList()),
+  loadAll: jest.fn().mockResolvedValue({ items: makeProductList(), total: 12 }),
 });
 
 const makeSut = (): SutTypes => {
@@ -50,14 +50,19 @@ describe('DbLoadAllProduct Usecase', () => {
   test('Should call ProductRepository with correct values', async () => {
     const { sut, productRepositoryStub } = makeSut();
     const loadAllSpy = jest.spyOn(productRepositoryStub, 'loadAll');
-    await sut.load();
-    expect(loadAllSpy).toHaveBeenCalled();
+    await sut.load({ page: 2, limit: 10 });
+    expect(loadAllSpy).toHaveBeenCalledWith({ page: 2, limit: 10 });
   });
 
-  test('Should load all product on success', async () => {
+  test('Should return the page with its pagination data on success', async () => {
     const { sut } = makeSut();
-    const productList = await sut.load();
-    expect(productList).toEqual(makeProductList());
+    const productPage = await sut.load({ page: 2, limit: 10 });
+    expect(productPage).toEqual({
+      items: makeProductList(),
+      total: 12,
+      page: 2,
+      limit: 10,
+    });
   });
 
   test('Should throw if ProductRepository throws', async () => {
@@ -68,7 +73,7 @@ describe('DbLoadAllProduct Usecase', () => {
         new Promise((resolve, reject) => reject(new Error(''))),
       );
 
-    const promise = sut.load();
+    const promise = sut.load({ page: 1, limit: 20 });
     await expect(promise).rejects.toThrow();
   });
 });

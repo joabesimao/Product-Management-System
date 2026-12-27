@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
-import { Product, ProductModel } from '../domain/product';
+import {
+  Pagination,
+  Product,
+  ProductList,
+  ProductModel,
+} from '../domain/product';
 import { ProductRepository } from '../domain/product.repository';
 
 const isRecordNotFound = (error: unknown): boolean =>
@@ -25,8 +30,16 @@ export class PrismaProductRepository implements ProductRepository {
     });
   }
 
-  async loadAll(): Promise<Product[]> {
-    return this.prisma.product.findMany();
+  async loadAll({ page, limit }: Pagination): Promise<ProductList> {
+    const [items, total] = await Promise.all([
+      this.prisma.product.findMany({
+        orderBy: { id: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.product.count(),
+    ]);
+    return { items, total };
   }
 
   async loadOne(id: number): Promise<Product | null> {
