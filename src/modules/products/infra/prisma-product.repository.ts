@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Prisma, Product as ProductRecord } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import {
   Product,
@@ -14,6 +14,11 @@ import { normalizeSearchText } from './normalize-search-text';
 const isRecordNotFound = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === 'P2025';
+
+const toProduct = (record: ProductRecord): Product => ({
+  ...record,
+  price: record.price.toNumber(),
+});
 
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
 
@@ -44,7 +49,7 @@ export class PrismaProductRepository implements ProductRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async add(product: ProductModel): Promise<Product> {
-    return this.prisma.product.create({
+    const record = await this.prisma.product.create({
       data: {
         name: product.name,
         description: product.description,
@@ -54,12 +59,13 @@ export class PrismaProductRepository implements ProductRepository {
         status: product.status,
       },
     });
+    return toProduct(record);
   }
 
   async loadAll(query: ProductQuery): Promise<ProductList> {
     const { page, limit, sort } = query;
     const where = buildWhere(query);
-    const [items, total] = await Promise.all([
+    const [records, total] = await Promise.all([
       this.prisma.product.findMany({
         where,
         orderBy: sort ? ORDER_BY[sort] : { id: 'asc' },
@@ -68,11 +74,12 @@ export class PrismaProductRepository implements ProductRepository {
       }),
       this.prisma.product.count({ where }),
     ]);
-    return { items, total };
+    return { items: records.map(toProduct), total };
   }
 
   async loadOne(id: number): Promise<Product | null> {
-    return this.prisma.product.findUnique({ where: { id } });
+    const record = await this.prisma.product.findUnique({ where: { id } });
+    return record && toProduct(record);
   }
 
   async update(
@@ -80,7 +87,11 @@ export class PrismaProductRepository implements ProductRepository {
     info: Partial<ProductModel>,
   ): Promise<Product | null> {
     try {
-      return await this.prisma.product.update({ where: { id }, data: info });
+      const record = await this.prisma.product.update({
+        where: { id },
+        data: info,
+      });
+      return toProduct(record);
     } catch (error) {
       if (isRecordNotFound(error)) return null;
       throw error;
