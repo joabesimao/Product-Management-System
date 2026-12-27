@@ -4,6 +4,7 @@ import {
   EmailInUseError,
   EmptyCartError,
   InsufficientStockError,
+  InvalidOrderStatusError,
   NotFoundError,
   UnauthorizedError,
   UnavailableItemsError,
@@ -67,21 +68,22 @@ describe('DomainExceptionFilter', () => {
     });
   });
 
-  it.each([new EmptyCartError(), new UnavailableItemsError()])(
-    'responds 409 for $name',
-    (error) => {
-      const { host, status, json } = makeHost();
+  it.each([
+    new EmptyCartError(),
+    new UnavailableItemsError(),
+    new InvalidOrderStatusError('PENDING', 'SHIPPED'),
+  ])('responds 409 for $name', (error) => {
+    const { host, status, json } = makeHost();
 
-      sut.catch(error, host);
+    sut.catch(error, host);
 
-      expect(status).toHaveBeenCalledWith(409);
-      expect(json).toHaveBeenCalledWith({
-        statusCode: 409,
-        error: error.name,
-        message: error.message,
-      });
-    },
-  );
+    expect(status).toHaveBeenCalledWith(409);
+    expect(json).toHaveBeenCalledWith({
+      statusCode: 409,
+      error: error.name,
+      message: error.message,
+    });
+  });
 
   it('responds 401 for UnauthorizedError', () => {
     const { host, status, json } = makeHost();

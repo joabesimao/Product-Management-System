@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
-import { EmptyCartError, UnavailableItemsError } from '../../../shared/errors';
+import {
+  EmptyCartError,
+  InvalidOrderStatusError,
+  UnavailableItemsError,
+} from '../../../shared/errors';
+import type { CustomerOrder, Order } from '../domain/order';
 import { PrismaOrderRepository } from './prisma-order.repository';
 
 const row = {
@@ -196,6 +201,117 @@ describe('PrismaOrderRepository', () => {
 
       await expect(sut.loadOneByAccount(1, 10)).resolves.toBeNull();
       await expect(sut.loadOne(10)).resolves.toBeNull();
+    });
+  });
+
+  describe('status changes', () => {
+    const makeStatusSut = (count: number, current: object | null = null) => {
+      const tx = {
+        order: {
+          updateMany: jest.fn().mockResolvedValue({ count }),
+          findUnique: jest.fn().mockResolvedValue(current),
+        },
+        orderItem: {
+          findMany: jest.fn().mockResolvedValue([
+            { productId: 2, quantity: 3 },
+            { productId: 5, quantity: 1 },
+          ]),
+        },
+        product: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      };
+      const sut = new PrismaOrderRepository({
+        $transaction: (run: (client: typeof tx) => unknown) => run(tx),
+      } as unknown as PrismaService);
+      const order: Order = {
+        id: 10,
+        status: 'CANCELLED',
+        items: [],
+        total: 1,
+        createdAt,
+      };
+      const customerOrder: CustomerOrder = {
+        ...order,
+        customer: { id: 1, name: 'any_name', email: 'any@mail.com' },
+      };
+      const loadOne = jest
+        .spyOn(sut, 'loadOne')
+        .mockResolvedValue(customerOrder);
+      const loadOneByAccount = jest
+        .spyOn(sut, 'loadOneByAccount')
+        .mockResolvedValue(order);
+      return { sut, tx, order, customerOrder, loadOne, loadOneByAccount };
+    };
+
+    it.each([
+      ['PAID', ['PENDING']],
+      ['SHIPPED', ['PAID']],
+      ['DELIVERED', ['SHIPPED']],
+    ] as const)(
+      'changes to %s only from %j and keeps the stock',
+      async (status, origins) => {
+        const { sut, tx, loadOne, customerOrder } = makeStatusSut(1);
+
+        await expect(sut.changeStatus(10, status)).resolves.toBe(customerOrder);
+
+        expect(tx.order.updateMany).toHaveBeenCalledWith({
+          where: { id: 10, status: { in: origins } },
+          data: { status },
+        });
+        expect(tx.product.updateMany).not.toHaveBeenCalled();
+        expect(loadOne).toHaveBeenCalledWith(10);
+      },
+    );
+
+    it('lets an admin cancel a pending or paid order and returns the stock', async () => {
+      const { sut, tx } = makeStatusSut(1);
+
+      await sut.changeStatus(10, 'CANCELLED');
+
+      expect(tx.order.updateMany).toHaveBeenCalledWith({
+        where: { id: 10, status: { in: ['PENDING', 'PAID'] } },
+        data: { status: 'CANCELLED' },
+      });
+      expect(tx.orderItem.findMany).toHaveBeenCalledWith({
+        where: { orderId: 10, productId: { not: null } },
+        orderBy: { productId: 'asc' },
+        select: { productId: true, quantity: true },
+      });
+      expect(tx.product.updateMany.mock.calls).toEqual([
+        [{ where: { id: 2 }, data: { stock: { increment: 3 } } }],
+        [{ where: { id: 5 }, data: { stock: { increment: 1 } } }],
+      ]);
+    });
+
+    it('lets a customer cancel only their own pending order', async () => {
+      const { sut, tx, loadOneByAccount, order } = makeStatusSut(1);
+
+      await expect(sut.cancelByAccount(1, 10)).resolves.toBe(order);
+
+      expect(tx.order.updateMany).toHaveBeenCalledWith({
+        where: { id: 10, accountId: 1, status: { in: ['PENDING'] } },
+        data: { status: 'CANCELLED' },
+      });
+      expect(tx.product.updateMany).toHaveBeenCalledTimes(2);
+      expect(loadOneByAccount).toHaveBeenCalledWith(1, 10);
+    });
+
+    it('rejects a change that is not allowed and keeps the stock', async () => {
+      const { sut, tx } = makeStatusSut(0, { status: 'CANCELLED' });
+
+      await expect(sut.changeStatus(10, 'CANCELLED')).rejects.toThrow(
+        InvalidOrderStatusError,
+      );
+      expect(tx.product.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('returns null when the order does not exist for the account', async () => {
+      const { sut, tx } = makeStatusSut(0);
+
+      await expect(sut.cancelByAccount(1, 10)).resolves.toBeNull();
+      expect(tx.order.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { id: 10, accountId: 1 } }),
+      );
+      expect(tx.product.updateMany).not.toHaveBeenCalled();
     });
   });
 });

@@ -12,6 +12,17 @@ export const OrderStatus = {
 
 export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus];
 
+export type NextOrderStatus = Exclude<OrderStatus, 'PENDING'>;
+
+export const STATUS_ORIGINS: Record<NextOrderStatus, OrderStatus[]> = {
+  PAID: [OrderStatus.PENDING],
+  SHIPPED: [OrderStatus.PAID],
+  DELIVERED: [OrderStatus.SHIPPED],
+  CANCELLED: [OrderStatus.PENDING, OrderStatus.PAID],
+};
+
+export const CUSTOMER_CANCEL_ORIGINS: OrderStatus[] = [OrderStatus.PENDING];
+
 export interface OrderItem {
   productId: number | null;
   name: string;

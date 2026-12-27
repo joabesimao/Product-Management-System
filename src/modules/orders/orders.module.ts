@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from '../../infra/nest/modules/prisma-module';
+import { DbCancelOrder } from './application/db-cancel-order';
+import { DbChangeOrderStatus } from './application/db-change-order-status';
 import { DbLoadAccountOrders } from './application/db-load-account-orders';
 import { DbLoadOrders } from './application/db-load-orders';
 import { DbPlaceOrder } from './application/db-place-order';
@@ -15,6 +17,8 @@ import { PrismaOrderRepository } from './infra/prisma-order.repository';
     DbPlaceOrder,
     DbLoadAccountOrders,
     DbLoadOrders,
+    DbCancelOrder,
+    DbChangeOrderStatus,
     { provide: OrderRepository, useClass: PrismaOrderRepository },
   ],
 })

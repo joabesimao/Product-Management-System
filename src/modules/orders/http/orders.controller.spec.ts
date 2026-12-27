@@ -5,10 +5,15 @@ import { Test } from '@nestjs/testing';
 import type { Server } from 'node:http';
 import request from 'supertest';
 import { Role } from '../../../shared/constants/role';
-import { UnavailableItemsError } from '../../../shared/errors';
+import {
+  InvalidOrderStatusError,
+  UnavailableItemsError,
+} from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
 import { RolesGuard } from '../../auth/http/roles.guard';
+import { DbCancelOrder } from '../application/db-cancel-order';
+import { DbChangeOrderStatus } from '../application/db-change-order-status';
 import { DbLoadAccountOrders } from '../application/db-load-account-orders';
 import { DbLoadOrders } from '../application/db-load-orders';
 import { DbPlaceOrder } from '../application/db-place-order';
@@ -40,6 +45,8 @@ describe('Orders controllers', () => {
   const loadOneByAccount = jest.fn();
   const loadAll = jest.fn();
   const loadOne = jest.fn();
+  const cancelByAccount = jest.fn();
+  const changeStatus = jest.fn();
   let app: INestApplication<Server>;
   let authorization: string;
   let adminAuthorization: string;
@@ -56,6 +63,8 @@ describe('Orders controllers', () => {
         DbPlaceOrder,
         DbLoadAccountOrders,
         DbLoadOrders,
+        DbCancelOrder,
+        DbChangeOrderStatus,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
         { provide: APP_GUARD, useClass: RolesGuard },
         {
@@ -66,6 +75,8 @@ describe('Orders controllers', () => {
             loadOneByAccount,
             loadAll,
             loadOne,
+            cancelByAccount,
+            changeStatus,
           },
         },
       ],
@@ -83,6 +94,8 @@ describe('Orders controllers', () => {
     loadOneByAccount.mockReset().mockResolvedValue(order);
     loadAll.mockReset().mockResolvedValue({ items: [customerOrder], total: 6 });
     loadOne.mockReset().mockResolvedValue(customerOrder);
+    cancelByAccount.mockReset().mockResolvedValue(order);
+    changeStatus.mockReset().mockResolvedValue(customerOrder);
   });
 
   afterAll(() => app.close());
@@ -180,6 +193,72 @@ describe('Orders controllers', () => {
     },
   );
 
+  it('cancels an order of the token account', async () => {
+    await request(app.getHttpServer())
+      .post('/orders/10/cancel')
+      .set('Authorization', authorization)
+      .expect(200, order);
+
+    expect(cancelByAccount).toHaveBeenCalledWith(7, 10);
+  });
+
+  it('responds 404 when cancelling an order the account does not own', async () => {
+    cancelByAccount.mockResolvedValue(null);
+
+    await request(app.getHttpServer())
+      .post('/orders/10/cancel')
+      .set('Authorization', authorization)
+      .expect(404, notFound);
+  });
+
+  const patchStatus = (body: object, token = adminAuthorization) =>
+    request(app.getHttpServer())
+      .patch('/admin/orders/10/status')
+      .set('Authorization', token)
+      .send(body);
+
+  it.each(['PAID', 'SHIPPED', 'DELIVERED', 'CANCELLED'])(
+    'lets an admin change the status to %s',
+    async (status) => {
+      await patchStatus({ status }).expect(200, customerOrder);
+
+      expect(changeStatus).toHaveBeenCalledWith(10, status);
+    },
+  );
+
+  it('responds 409 for a change that is not allowed', async () => {
+    changeStatus.mockRejectedValue(
+      new InvalidOrderStatusError('PENDING', 'SHIPPED'),
+    );
+
+    await patchStatus({ status: 'SHIPPED' }).expect(409, {
+      statusCode: 409,
+      error: 'InvalidOrderStatusError',
+      message: 'Order cannot change from PENDING to SHIPPED',
+    });
+  });
+
+  it('responds 404 when the order to change does not exist', async () => {
+    changeStatus.mockResolvedValue(null);
+
+    await patchStatus({ status: 'PAID' }).expect(404, notFound);
+  });
+
+  it.each([{ status: 'PENDING' }, { status: 'paid' }, {}])(
+    'rejects the status body %j',
+    async (body) => {
+      await patchStatus(body).expect(400);
+
+      expect(changeStatus).not.toHaveBeenCalled();
+    },
+  );
+
+  it('forbids customers to change the status', async () => {
+    await patchStatus({ status: 'PAID' }, authorization).expect(403);
+
+    expect(changeStatus).not.toHaveBeenCalled();
+  });
+
   it.each([
     '/orders?status=paid',
     '/orders?status=',
@@ -198,6 +277,8 @@ describe('Orders controllers', () => {
     ['get', '/orders/10'],
     ['get', '/admin/orders'],
     ['get', '/admin/orders/10'],
+    ['post', '/orders/10/cancel'],
+    ['patch', '/admin/orders/10/status'],
   ] as const)('requires a token on %s %s', async (method, path) => {
     await request(app.getHttpServer())[method](path).expect(401);
   });
