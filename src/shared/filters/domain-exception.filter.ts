@@ -10,6 +10,7 @@ import {
   EmailInUseError,
   EmptyCartError,
   InsufficientStockError,
+  InvalidOrderStatusError,
   NotFoundError,
   UnauthorizedError,
   UnavailableItemsError,
@@ -23,6 +24,7 @@ const statusByError: Array<[DomainErrorClass, HttpStatus]> = [
   [InsufficientStockError, HttpStatus.CONFLICT],
   [EmptyCartError, HttpStatus.CONFLICT],
   [UnavailableItemsError, HttpStatus.CONFLICT],
+  [InvalidOrderStatusError, HttpStatus.CONFLICT],
   [UnauthorizedError, HttpStatus.UNAUTHORIZED],
 ];
 

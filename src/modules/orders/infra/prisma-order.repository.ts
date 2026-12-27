@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
+import { InvalidOrderStatusError } from '../../../shared/errors';
 import { CartLine } from '../../cart/domain/cart';
 import {
   checkOut,
+  CUSTOMER_CANCEL_ORIGINS,
   CustomerOrder,
+  NextOrderStatus,
   Order,
   OrderList,
   OrderQuery,
+  OrderStatus,
+  STATUS_ORIGINS,
 } from '../domain/order';
 import { OrderRepository } from '../domain/order.repository';
 
@@ -108,6 +113,21 @@ const loadLockedCart = async (
   });
 };
 
+const returnStock = async (tx: Prisma.TransactionClient, orderId: number) => {
+  const items = await tx.orderItem.findMany({
+    where: { orderId, productId: { not: null } },
+    orderBy: { productId: 'asc' },
+    select: { productId: true, quantity: true },
+  });
+  for (const { productId, quantity } of items) {
+    if (productId === null) continue;
+    await tx.product.updateMany({
+      where: { id: productId },
+      data: { stock: { increment: quantity } },
+    });
+  }
+};
+
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -195,5 +215,47 @@ export class PrismaOrderRepository implements OrderRepository {
       include: WITH_CUSTOMER,
     });
     return record && toCustomerOrder(record);
+  }
+
+  async cancelByAccount(accountId: number, id: number): Promise<Order | null> {
+    const found = await this.transition(
+      { id, accountId },
+      CUSTOMER_CANCEL_ORIGINS,
+      OrderStatus.CANCELLED,
+    );
+    return found ? this.loadOneByAccount(accountId, id) : null;
+  }
+
+  async changeStatus(
+    id: number,
+    status: NextOrderStatus,
+  ): Promise<CustomerOrder | null> {
+    const found = await this.transition({ id }, STATUS_ORIGINS[status], status);
+    return found ? this.loadOne(id) : null;
+  }
+
+  private transition(
+    where: { id: number; accountId?: number },
+    origins: OrderStatus[],
+    status: NextOrderStatus,
+  ): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.order.updateMany({
+        where: { ...where, status: { in: origins } },
+        data: { status },
+      });
+      if (count === 0) {
+        const order = await tx.order.findUnique({
+          where,
+          select: { status: true },
+        });
+        if (!order) return false;
+        throw new InvalidOrderStatusError(order.status, status);
+      }
+      if (status === OrderStatus.CANCELLED) {
+        await returnStock(tx, where.id);
+      }
+      return true;
+    }, TRANSACTION_OPTIONS);
   }
 }
