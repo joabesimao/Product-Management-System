@@ -6,6 +6,10 @@ export class PrismaService
   extends PrismaClient
   implements OnModuleInit, OnModuleDestroy
 {
+  constructor() {
+    super({ omit: { product: { searchText: true } } });
+  }
+
   async onModuleDestroy() {
     await this.$disconnect();
   }

@@ -9,6 +9,7 @@ import {
   ProductSort,
 } from '../domain/product';
 import { ProductRepository } from '../domain/product.repository';
+import { normalizeSearchText } from './normalize-search-text';
 
 const isRecordNotFound = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -33,11 +34,7 @@ const buildWhere = ({
     status: includeInactive ? undefined : true,
   };
   if (search) {
-    const match = {
-      contains: escapeLike(search),
-      mode: Prisma.QueryMode.insensitive,
-    };
-    where.OR = [{ name: match }, { description: match }];
+    where.searchText = { contains: escapeLike(normalizeSearchText(search)) };
   }
   return where;
 };
