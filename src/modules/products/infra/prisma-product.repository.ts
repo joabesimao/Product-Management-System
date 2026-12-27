@@ -26,8 +26,12 @@ const ORDER_BY: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> =
 const buildWhere = ({
   category,
   search,
+  includeInactive = false,
 }: ProductQuery): Prisma.ProductWhereInput => {
-  const where: Prisma.ProductWhereInput = { category };
+  const where: Prisma.ProductWhereInput = {
+    category,
+    status: includeInactive ? undefined : true,
+  };
   if (search) {
     const match = {
       contains: escapeLike(search),

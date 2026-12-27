@@ -145,6 +145,14 @@ describe('ProductsController', () => {
       });
     });
 
+    it('ignores an attempt to include inactive products', async () => {
+      await request(app.getHttpServer())
+        .get('/products?includeInactive=true')
+        .expect(200);
+
+      expect(load).toHaveBeenCalledWith({ page: 1, limit: 20 });
+    });
+
     it('rejects an unknown sort', async () => {
       await request(app.getHttpServer()).get('/products?sort=name').expect(400);
 

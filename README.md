@@ -176,10 +176,10 @@ Toda rota exige token, exceto as marcadas com `@Public()`: cadastro, login e lei
 
 ### Papéis
 
-| Papel      | Permissões                                   |
-| ---------- | -------------------------------------------- |
-| `CUSTOMER` | Padrão de todo cadastro; não altera produtos |
-| `ADMIN`    | Também cria, atualiza e remove produtos      |
+| Papel      | Permissões                                                    |
+| ---------- | ------------------------------------------------------------- |
+| `CUSTOMER` | Padrão de todo cadastro; não altera produtos                  |
+| `ADMIN`    | Também vê produtos inativos, cria, atualiza e remove produtos |
 
 Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéis. O papel vai no token, que vale 1 hora: tokens já emitidos mantêm o papel antigo até expirar.
 
@@ -209,19 +209,23 @@ CRUD completo de produtos.
 
 ### Rotas
 
-| Método | Rota            | Descrição         |
-| ------ | --------------- | ----------------- |
-| POST   | `/products`     | Criar produto     |
-| GET    | `/products`     | Listar produtos   |
-| GET    | `/products/:id` | Buscar produto    |
-| PUT    | `/products/:id` | Atualizar produto |
-| DELETE | `/products/:id` | Remover produto   |
+| Método | Rota                  | Acesso  | Descrição                          |
+| ------ | --------------------- | ------- | ---------------------------------- |
+| GET    | `/products`           | Público | Listar produtos ativos             |
+| GET    | `/products/:id`       | Público | Buscar produto ativo               |
+| GET    | `/admin/products`     | `ADMIN` | Listar produtos, ativos e inativos |
+| GET    | `/admin/products/:id` | `ADMIN` | Buscar produto, ativo ou inativo   |
+| POST   | `/products`           | `ADMIN` | Criar produto                      |
+| PUT    | `/products/:id`       | `ADMIN` | Atualizar produto                  |
+| DELETE | `/products/:id`       | `ADMIN` | Remover produto                    |
+
+Um produto está inativo quando `status` é `false`. Nas rotas públicas ele não aparece na lista, e a busca por id responde `404`, como se não existisse.
 
 O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
 ### Paginação, filtros e ordenação
 
-`GET /products` devolve uma página por vez, por padrão em ordem de `id`:
+`GET /products` e `GET /admin/products` devolvem uma página por vez, por padrão em ordem de `id`:
 
 | Parâmetro | Padrão | Regra                 |
 | --------- | ------ | --------------------- |
@@ -281,7 +285,7 @@ curl --location 'http://localhost:3000/auth/login' \
 }'
 ```
 
-Obs: criar, atualizar e remover produtos exige uma conta `ADMIN`. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos é pública.
+Obs: criar, atualizar e remover produtos exige uma conta `ADMIN`. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos ativos é pública.
 
 ### Listar produtos:
 

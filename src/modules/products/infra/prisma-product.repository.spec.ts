@@ -56,7 +56,7 @@ describe('PrismaProductRepository', () => {
         total: 21,
       });
       expect(prisma.product.findMany).toHaveBeenCalledWith({
-        where: {},
+        where: { status: true },
         orderBy: { id: 'asc' },
         skip: 20,
         take: 10,
@@ -78,12 +78,26 @@ describe('PrismaProductRepository', () => {
       const match = { contains: 'any', mode: 'insensitive' };
       const where = {
         category: 'any_category',
+        status: true,
         OR: [{ name: match }, { description: match }],
       };
       expect(prisma.product.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where }),
       );
       expect(prisma.product.count).toHaveBeenCalledWith({ where });
+    });
+
+    it('includes the inactive products when requested', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([]);
+      prisma.product.count.mockResolvedValueOnce(0);
+
+      await sut.loadAll({ page: 1, limit: 10, includeInactive: true });
+
+      expect(prisma.product.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: {} }),
+      );
+      expect(prisma.product.count).toHaveBeenCalledWith({ where: {} });
     });
 
     it('searches for wildcard characters literally', async () => {
@@ -95,7 +109,7 @@ describe('PrismaProductRepository', () => {
 
       const match = { contains: '50\\%\\_\\\\', mode: 'insensitive' };
       expect(prisma.product.count).toHaveBeenCalledWith({
-        where: { OR: [{ name: match }, { description: match }] },
+        where: { status: true, OR: [{ name: match }, { description: match }] },
       });
     });
 

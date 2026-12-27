@@ -26,7 +26,11 @@ export const PRODUCT_SORTS = ['newest', 'price_asc', 'price_desc'] as const;
 
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
-export interface ProductQuery extends Pagination {
+export interface ProductVisibility {
+  includeInactive?: boolean;
+}
+
+export interface ProductQuery extends Pagination, ProductVisibility {
   category?: string;
   search?: string;
   sort?: ProductSort;

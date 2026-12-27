@@ -6,12 +6,13 @@ import { DbLoadAllProduct } from './application/db-load-all-product';
 import { DbLoadOneProduct } from './application/db-load-one-product';
 import { DbUpdateProduct } from './application/db-update-product';
 import { ProductRepository } from './domain/product.repository';
+import { AdminProductsController } from './http/admin-products.controller';
 import { ProductsController } from './http/products.controller';
 import { PrismaProductRepository } from './infra/prisma-product.repository';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [ProductsController],
+  controllers: [ProductsController, AdminProductsController],
   providers: [
     DbAddProduct,
     DbLoadAllProduct,
