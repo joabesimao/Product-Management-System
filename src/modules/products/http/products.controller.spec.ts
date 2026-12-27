@@ -129,6 +129,28 @@ describe('ProductsController', () => {
       expect(load).toHaveBeenCalledWith({ page: 3, limit: 50 });
     });
 
+    it('passes the filters and the sort', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/products?category=peripherals&search=key%20board&sort=price_desc',
+        )
+        .expect(200);
+
+      expect(load).toHaveBeenCalledWith({
+        page: 1,
+        limit: 20,
+        category: 'peripherals',
+        search: 'key board',
+        sort: 'price_desc',
+      });
+    });
+
+    it('rejects an unknown sort', async () => {
+      await request(app.getHttpServer()).get('/products?sort=name').expect(400);
+
+      expect(load).not.toHaveBeenCalled();
+    });
+
     it('rejects an invalid pagination', async () => {
       await request(app.getHttpServer())
         .get('/products?page=0&limit=101')

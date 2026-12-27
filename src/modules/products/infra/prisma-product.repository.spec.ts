@@ -56,10 +56,63 @@ describe('PrismaProductRepository', () => {
         total: 21,
       });
       expect(prisma.product.findMany).toHaveBeenCalledWith({
+        where: {},
         orderBy: { id: 'asc' },
         skip: 20,
         take: 10,
       });
+    });
+
+    it('applies the same filters to the items and the total', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([product]);
+      prisma.product.count.mockResolvedValueOnce(1);
+
+      await sut.loadAll({
+        page: 1,
+        limit: 10,
+        category: 'any_category',
+        search: 'any',
+      });
+
+      const match = { contains: 'any', mode: 'insensitive' };
+      const where = {
+        category: 'any_category',
+        OR: [{ name: match }, { description: match }],
+      };
+      expect(prisma.product.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where }),
+      );
+      expect(prisma.product.count).toHaveBeenCalledWith({ where });
+    });
+
+    it('searches for wildcard characters literally', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([]);
+      prisma.product.count.mockResolvedValueOnce(0);
+
+      await sut.loadAll({ page: 1, limit: 10, search: '50%_\\' });
+
+      const match = { contains: '50\\%\\_\\\\', mode: 'insensitive' };
+      expect(prisma.product.count).toHaveBeenCalledWith({
+        where: { OR: [{ name: match }, { description: match }] },
+      });
+    });
+
+    it.each([
+      ['newest', [{ createdAt: 'desc' }, { id: 'desc' }]],
+      ['price_asc', [{ price: 'asc' }, { id: 'asc' }]],
+      ['price_desc', [{ price: 'desc' }, { id: 'desc' }]],
+    ] as const)('sorts by %s with id as tiebreaker', async (sort, orderBy) => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([]);
+      prisma.product.count.mockResolvedValueOnce(0);
+
+      await sut.loadAll({ page: 1, limit: 10, sort });
+
+      expect(prisma.product.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ orderBy }),
+      );
     });
   });
 

@@ -2,16 +2,41 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import {
-  Pagination,
   Product,
   ProductList,
   ProductModel,
+  ProductQuery,
+  ProductSort,
 } from '../domain/product';
 import { ProductRepository } from '../domain/product.repository';
 
 const isRecordNotFound = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === 'P2025';
+
+const escapeLike = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
+
+const ORDER_BY: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> =
+  {
+    newest: [{ createdAt: 'desc' }, { id: 'desc' }],
+    price_asc: [{ price: 'asc' }, { id: 'asc' }],
+    price_desc: [{ price: 'desc' }, { id: 'desc' }],
+  };
+
+const buildWhere = ({
+  category,
+  search,
+}: ProductQuery): Prisma.ProductWhereInput => {
+  const where: Prisma.ProductWhereInput = { category };
+  if (search) {
+    const match = {
+      contains: escapeLike(search),
+      mode: Prisma.QueryMode.insensitive,
+    };
+    where.OR = [{ name: match }, { description: match }];
+  }
+  return where;
+};
 
 @Injectable()
 export class PrismaProductRepository implements ProductRepository {
@@ -30,14 +55,17 @@ export class PrismaProductRepository implements ProductRepository {
     });
   }
 
-  async loadAll({ page, limit }: Pagination): Promise<ProductList> {
+  async loadAll(query: ProductQuery): Promise<ProductList> {
+    const { page, limit, sort } = query;
+    const where = buildWhere(query);
     const [items, total] = await Promise.all([
       this.prisma.product.findMany({
-        orderBy: { id: 'asc' },
+        where,
+        orderBy: sort ? ORDER_BY[sort] : { id: 'asc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      this.prisma.product.count(),
+      this.prisma.product.count({ where }),
     ]);
     return { items, total };
   }

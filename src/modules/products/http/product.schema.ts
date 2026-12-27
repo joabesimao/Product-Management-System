@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { MAX_INT4 } from '../../../shared/constants/int4';
+import { PRODUCT_SORTS } from '../domain/product';
 
 const DEFAULT_PAGE_SIZE = 20;
 const MAX_PAGE_SIZE = 100;
+const MAX_SEARCH_LENGTH = 100;
 
 const positiveIntParam = (max: number) =>
   z
@@ -11,9 +13,16 @@ const positiveIntParam = (max: number) =>
     .transform(Number)
     .pipe(z.number().max(max));
 
+const textParam = z.string().refine((value) => !value.includes('\0'), {
+  error: 'must not contain null characters',
+});
+
 export const listProductsSchema = z.object({
   page: positiveIntParam(MAX_INT4).default(1),
   limit: positiveIntParam(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
+  category: textParam.min(1).optional(),
+  search: textParam.trim().min(1).max(MAX_SEARCH_LENGTH).optional(),
+  sort: z.enum(PRODUCT_SORTS).optional(),
 });
 
 export const createProductSchema = z.object({
