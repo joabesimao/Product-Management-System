@@ -17,10 +17,12 @@ model Product {
   status      Boolean
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  searchText  String?  @default(dbgenerated())
 
   @@index([category, status])
   @@index([price, id])
   @@index([createdAt, id])
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
 }
 
 enum Role {

@@ -238,11 +238,11 @@ O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
 Os filtros são opcionais e podem ser combinados:
 
-| Parâmetro  | Regra                                                                                                     |
-| ---------- | --------------------------------------------------------------------------------------------------------- |
-| `category` | Categoria exata, diferenciando maiúsculas                                                                 |
-| `search`   | Trecho do nome ou da descrição, sem diferenciar maiúsculas, mas diferenciando acentos; até 100 caracteres |
-| `sort`     | `newest` (mais recentes), `price_asc` (menor preço) ou `price_desc` (maior preço)                         |
+| Parâmetro  | Regra                                                                                      |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| `category` | Categoria exata, diferenciando maiúsculas                                                  |
+| `search`   | Trecho do nome ou da descrição, sem diferenciar maiúsculas nem acentos; até 100 caracteres |
+| `sort`     | `newest` (mais recentes), `price_asc` (menor preço) ou `price_desc` (maior preço)          |
 
 Exemplo: `GET /products?category=Food&search=coffee&sort=price_asc`
 

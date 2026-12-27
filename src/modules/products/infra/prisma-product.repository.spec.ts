@@ -72,14 +72,13 @@ describe('PrismaProductRepository', () => {
         page: 1,
         limit: 10,
         category: 'any_category',
-        search: 'any',
+        search: 'Açaí',
       });
 
-      const match = { contains: 'any', mode: 'insensitive' };
       const where = {
         category: 'any_category',
         status: true,
-        OR: [{ name: match }, { description: match }],
+        searchText: { contains: 'acai' },
       };
       expect(prisma.product.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where }),
@@ -107,9 +106,8 @@ describe('PrismaProductRepository', () => {
 
       await sut.loadAll({ page: 1, limit: 10, search: '50%_\\' });
 
-      const match = { contains: '50\\%\\_\\\\', mode: 'insensitive' };
       expect(prisma.product.count).toHaveBeenCalledWith({
-        where: { status: true, OR: [{ name: match }, { description: match }] },
+        where: { status: true, searchText: { contains: '50\\%\\_\\\\' } },
       });
     });
 
