@@ -10,17 +10,20 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import type { Product, ProductPage } from '../domain/product';
+import type { CategorySummary, Product, ProductPage } from '../domain/product';
 import { DbAddProduct } from '../application/db-add-product';
 import { DbDeleteProduct } from '../application/db-delete-product';
 import { DbLoadAllProduct } from '../application/db-load-all-product';
+import { DbLoadCategories } from '../application/db-load-categories';
 import { DbLoadOneProduct } from '../application/db-load-one-product';
 import { DbUpdateProduct } from '../application/db-update-product';
 import {
   createProductSchema,
+  listCategoriesSchema,
   listProductsSchema,
   updateProductSchema,
   type CreateProductInput,
+  type ListCategoriesQuery,
   type ListProductsQuery,
   type UpdateProductInput,
 } from './product.schema';
@@ -38,6 +41,7 @@ export class ProductsController {
     private readonly loadOneProduct: DbLoadOneProduct,
     private readonly updateProduct: DbUpdateProduct,
     private readonly deleteProduct: DbDeleteProduct,
+    private readonly loadCategories: DbLoadCategories,
   ) {}
 
   @Roles([Role.ADMIN])
@@ -54,6 +58,15 @@ export class ProductsController {
     @Query(new ZodValidationPipe(listProductsSchema)) query: ListProductsQuery,
   ): Promise<ProductPage> {
     return this.loadAllProduct.load(query);
+  }
+
+  @Public()
+  @Get('categories')
+  findCategories(
+    @Query(new ZodValidationPipe(listCategoriesSchema))
+    query: ListCategoriesQuery,
+  ): Promise<CategorySummary[]> {
+    return this.loadCategories.load(query);
   }
 
   @Public()

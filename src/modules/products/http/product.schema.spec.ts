@@ -1,5 +1,6 @@
 import {
   createProductSchema,
+  listCategoriesSchema,
   listProductsSchema,
   updateProductSchema,
 } from './product.schema';
@@ -34,6 +35,35 @@ describe('listProductsSchema', () => {
     });
   });
 
+  it('accepts the sort by name', () => {
+    expect(listProductsSchema.parse({ sort: 'name_asc' }).sort).toBe(
+      'name_asc',
+    );
+  });
+
+  it('converts the price range and the stock filter', () => {
+    expect(
+      listProductsSchema.parse({
+        minPrice: '0',
+        maxPrice: '99999999.99',
+        inStock: 'true',
+      }),
+    ).toEqual({
+      page: 1,
+      limit: 20,
+      minPrice: 0,
+      maxPrice: 99999999.99,
+      inStock: true,
+    });
+    expect(listProductsSchema.parse({ inStock: 'false' }).inStock).toBe(false);
+  });
+
+  it('accepts a minimum price above the maximum', () => {
+    expect(
+      listProductsSchema.safeParse({ minPrice: '10', maxPrice: '5' }).success,
+    ).toBe(true);
+  });
+
   it('accepts the largest page', () => {
     expect(listProductsSchema.parse({ page: '2147483647' }).page).toBe(
       2147483647,
@@ -61,8 +91,52 @@ describe('listProductsSchema', () => {
     { search: 'a'.repeat(101) },
     { sort: 'name' },
     { sort: '' },
+    { minPrice: '' },
+    { minPrice: '-1' },
+    { minPrice: '1.999' },
+    { minPrice: '1,5' },
+    { minPrice: '1e3' },
+    { minPrice: ['1', '2'] },
+    { maxPrice: '100000000' },
+    { maxPrice: 'abc' },
+    { inStock: '1' },
+    { inStock: '' },
   ])('rejects %j', (query) => {
     expect(listProductsSchema.safeParse(query).success).toBe(false);
+  });
+});
+
+describe('listCategoriesSchema', () => {
+  it('accepts an empty query', () => {
+    expect(listCategoriesSchema.parse({})).toEqual({});
+  });
+
+  it('accepts the filters and ignores the other parameters', () => {
+    expect(
+      listCategoriesSchema.parse({
+        search: ' coffee ',
+        minPrice: '1.5',
+        maxPrice: '10',
+        inStock: 'false',
+        category: 'Food',
+        includeInactive: 'true',
+        page: '2',
+      }),
+    ).toEqual({
+      search: 'coffee',
+      minPrice: 1.5,
+      maxPrice: 10,
+      inStock: false,
+    });
+  });
+
+  it.each([
+    { search: '   ' },
+    { minPrice: '-1' },
+    { maxPrice: '1.999' },
+    { inStock: 'yes' },
+  ])('rejects %j', (query) => {
+    expect(listCategoriesSchema.safeParse(query).success).toBe(false);
   });
 });
 

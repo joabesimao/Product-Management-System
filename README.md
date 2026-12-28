@@ -220,15 +220,16 @@ CRUD completo de produtos.
 
 ### Rotas
 
-| Método | Rota                  | Acesso  | Descrição                          |
-| ------ | --------------------- | ------- | ---------------------------------- |
-| GET    | `/products`           | Público | Listar produtos ativos             |
-| GET    | `/products/:id`       | Público | Buscar produto ativo               |
-| GET    | `/admin/products`     | `ADMIN` | Listar produtos, ativos e inativos |
-| GET    | `/admin/products/:id` | `ADMIN` | Buscar produto, ativo ou inativo   |
-| POST   | `/products`           | `ADMIN` | Criar produto                      |
-| PUT    | `/products/:id`       | `ADMIN` | Atualizar produto                  |
-| DELETE | `/products/:id`       | `ADMIN` | Remover produto                    |
+| Método | Rota                   | Acesso  | Descrição                             |
+| ------ | ---------------------- | ------- | ------------------------------------- |
+| GET    | `/products`            | Público | Listar produtos ativos                |
+| GET    | `/products/categories` | Público | Listar categorias dos produtos ativos |
+| GET    | `/products/:id`        | Público | Buscar produto ativo                  |
+| GET    | `/admin/products`      | `ADMIN` | Listar produtos, ativos e inativos    |
+| GET    | `/admin/products/:id`  | `ADMIN` | Buscar produto, ativo ou inativo      |
+| POST   | `/products`            | `ADMIN` | Criar produto                         |
+| PUT    | `/products/:id`        | `ADMIN` | Atualizar produto                     |
+| DELETE | `/products/:id`        | `ADMIN` | Remover produto                       |
 
 Um produto está inativo quando `status` é `false`. Nas rotas públicas ele não aparece na lista, e a busca por id responde `404`, como se não existisse.
 
@@ -249,15 +250,28 @@ O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
 Os filtros são opcionais e podem ser combinados:
 
-| Parâmetro  | Regra                                                                                      |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `category` | Categoria exata, diferenciando maiúsculas                                                  |
-| `search`   | Trecho do nome ou da descrição, sem diferenciar maiúsculas nem acentos; até 100 caracteres |
-| `sort`     | `newest` (mais recentes), `price_asc` (menor preço) ou `price_desc` (maior preço)          |
+| Parâmetro  | Regra                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `category` | Categoria exata, diferenciando maiúsculas                                                                                             |
+| `search`   | Todas as palavras precisam aparecer no nome, na categoria ou na descrição, sem diferenciar maiúsculas nem acentos; até 100 caracteres |
+| `minPrice` | Preço mínimo, a partir de `0`, com até 2 casas decimais (ponto) e no máximo `99999999.99`                                             |
+| `maxPrice` | Preço máximo, com as mesmas regras de `minPrice`; menor que `minPrice` devolve lista vazia                                            |
+| `inStock`  | `true` devolve só produtos com estoque; `false` não filtra                                                                            |
+| `sort`     | `newest` (mais recentes), `price_asc` (menor preço), `price_desc` (maior preço) ou `name_asc` (nome, de A a Z)                        |
 
 Exemplo: `GET /products?category=Food&search=coffee&sort=price_asc`
 
 `total` é a quantidade de produtos que atendem aos filtros, em todas as páginas. Uma página além da última responde `200` com `items` vazio; um valor inválido ou vazio (ex.: `?search=`) responde `400`, então omita o parâmetro que não for usar.
+
+### Categorias
+
+`GET /products/categories` devolve as categorias dos produtos ativos, em ordem alfabética, com a quantidade de produtos e o menor preço de cada uma:
+
+```json
+[{ "name": "Food", "total": 12, "minPrice": 4.5 }]
+```
+
+Aceita `search`, `minPrice`, `maxPrice` e `inStock`, com as mesmas regras da lista de produtos.
 
 ## 🛒 Carrinho
 
