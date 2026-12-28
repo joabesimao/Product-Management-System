@@ -157,7 +157,8 @@ src/
 │   ├── auth/       # Cadastro, login, papéis e proteção das rotas
 │   ├── products/   # Catálogo
 │   ├── cart/       # Carrinho de cada conta
-│   └── orders/     # Pedidos feitos a partir do carrinho
+│   ├── orders/     # Pedidos feitos a partir do carrinho
+│   └── health/     # Verificação de saúde da API
 ├── infra/          # Variáveis de ambiente e Prisma
 ├── shared/         # Decorators, erros, filtros, paginação, pipes e validações comuns
 ├── create-admin.ts # Comando que cria o administrador
@@ -166,7 +167,7 @@ prisma/             # Schema e migrações
 test/               # Testes de integração
 ```
 
-Cada módulo tem quatro camadas:
+Cada módulo tem quatro camadas, exceto `health`, que só tem `http`:
 
 | Camada        | Responsabilidade                                    |
 | ------------- | --------------------------------------------------- |
@@ -228,6 +229,11 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 | `413`  | Arquivo acima de 5 MB                                                                                                |
 | `429`  | Tentativas demais no login ou no cadastro                                                                            |
 | `500`  | Erro inesperado; o detalhe fica só no log da API                                                                     |
+| `503`  | Banco indisponível, só em `/health`                                                                                  |
+
+### Saúde
+
+`GET /health` é público e confere a conexão com o banco. Responde `200` com `{ "status": "ok" }` ou `503` se o banco não responder.
 
 ### Autenticação
 
@@ -509,6 +515,8 @@ curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
 - **`TRUST_PROXY`:** atrás de um proxy ou balanceador, informe o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite, e qualquer pessoa consegue bloquear o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
 - **Fotos:** ficam no disco, em `IMAGES_DIR`. Use um volume persistente e inclua-o no backup junto com o banco. Várias instâncias precisam compartilhar o mesmo armazenamento.
 - **Várias instâncias:** os limites de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
+- **Saúde:** aponte o balanceador ou o monitoramento para `GET /health`. O `docker-compose.yml` já faz essa verificação.
+- **Encerramento:** ao receber `SIGTERM`, a API para de aceitar conexões, termina as requisições em andamento e só então desconecta do banco. Dê a ela tempo para isso antes de forçar a parada; o Docker espera 10 segundos por padrão.
 - **Migrações:** a imagem Docker aplica as migrações pendentes ao iniciar. Fora do Docker, rode `npm run db:deploy` antes de subir a nova versão.
 - **Banco com dados de versões antigas:** a migração `product_price_decimal` arredonda os preços existentes para 2 casas. Faça backup e confira os preços antes de aplicá-la.
 - **`JWT_SECRET`:** use um valor próprio para cada ambiente. Trocá-lo invalida todos os tokens emitidos.
