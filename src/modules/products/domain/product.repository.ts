@@ -16,5 +16,5 @@ export abstract class ProductRepository {
     id: number,
     info: Partial<ProductModel>,
   ): Promise<Product | null>;
-  abstract delete(id: number): Promise<boolean>;
+  abstract delete(id: number): Promise<string[] | null>;
 }

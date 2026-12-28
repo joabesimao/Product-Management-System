@@ -78,7 +78,8 @@ describe('Orders under concurrency', () => {
 
   beforeEach(async () => {
     await prisma.$executeRaw`
-      TRUNCATE "OrderItem", "Order", "CartItem", "Product", "Account"
+      TRUNCATE "OrderItem", "Order", "CartItem", "ProductImage", "Product",
+        "Account"
       RESTART IDENTITY`;
   });
 

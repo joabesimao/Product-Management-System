@@ -12,6 +12,7 @@ const line = {
   stock: 3,
   active: true,
   quantity: 3,
+  image: { id: 4, thumb: '/images/a-400.webp', full: '/images/a-1200.webp' },
 };
 const cart = {
   items: [
@@ -23,6 +24,7 @@ const cart = {
       quantity: 3,
       subtotal: 4.5,
       available: true,
+      image: line.image,
     },
   ],
   total: 4.5,

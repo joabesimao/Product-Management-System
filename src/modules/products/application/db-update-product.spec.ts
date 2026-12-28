@@ -16,6 +16,7 @@ const makeOneProduct = (): Product => ({
   stock: 10,
   category: 'any_category',
   status: true,
+  images: [],
 });
 
 const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
@@ -51,6 +52,7 @@ describe('DbUpdateProduct Usecase', () => {
       stock: 10,
       category: 'any_category',
       status: true,
+      images: [],
     });
   });
 

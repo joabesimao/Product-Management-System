@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Product as ProductRecord } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
+import { TRANSACTION_OPTIONS } from '../../../infra/db/prisma/transaction-options';
 import {
   CategoryQuery,
   CategorySummary,
@@ -12,16 +13,27 @@ import {
   ProductSort,
   ProductVisibility,
 } from '../domain/product';
+import { toProductImage } from '../domain/product-image';
 import { ProductRepository } from '../domain/product.repository';
 import { normalizeSearchText } from './normalize-search-text';
+import { STORED_IMAGES } from './prisma-product-image.args';
 
 const isRecordNotFound = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&
   error.code === 'P2025';
 
-const toProduct = (record: ProductRecord): Product => ({
+const INCLUDE_IMAGES = {
+  images: STORED_IMAGES,
+} satisfies Prisma.ProductInclude;
+
+type ProductRecord = Prisma.ProductGetPayload<{
+  include: typeof INCLUDE_IMAGES;
+}>;
+
+const toProduct = ({ images, ...record }: ProductRecord): Product => ({
   ...record,
   price: record.price.toNumber(),
+  images: images.map(toProductImage),
 });
 
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, '\\$&');
@@ -79,6 +91,7 @@ export class PrismaProductRepository implements ProductRepository {
         category: product.category,
         status: product.status,
       },
+      include: INCLUDE_IMAGES,
     });
     return toProduct(record);
   }
@@ -92,6 +105,7 @@ export class PrismaProductRepository implements ProductRepository {
         orderBy: sort ? ORDER_BY[sort] : { id: 'asc' },
         skip: (page - 1) * limit,
         take: limit,
+        include: INCLUDE_IMAGES,
       }),
       this.prisma.product.count({ where }),
     ]);
@@ -113,7 +127,10 @@ export class PrismaProductRepository implements ProductRepository {
   }
 
   async loadOne(id: number): Promise<Product | null> {
-    const record = await this.prisma.product.findUnique({ where: { id } });
+    const record = await this.prisma.product.findUnique({
+      where: { id },
+      include: INCLUDE_IMAGES,
+    });
     return record && toProduct(record);
   }
 
@@ -125,6 +142,7 @@ export class PrismaProductRepository implements ProductRepository {
       const record = await this.prisma.product.update({
         where: { id },
         data: info,
+        include: INCLUDE_IMAGES,
       });
       return toProduct(record);
     } catch (error) {
@@ -133,13 +151,18 @@ export class PrismaProductRepository implements ProductRepository {
     }
   }
 
-  async delete(id: number): Promise<boolean> {
-    try {
-      await this.prisma.product.delete({ where: { id } });
-      return true;
-    } catch (error) {
-      if (isRecordNotFound(error)) return false;
-      throw error;
-    }
+  delete(id: number): Promise<string[] | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<
+        { id: number }[]
+      >`SELECT "id" FROM "Product" WHERE "id" = ${id} FOR UPDATE`;
+      if (!rows.length) return null;
+      const images = await tx.productImage.findMany({
+        where: { productId: id },
+        select: STORED_IMAGES.select,
+      });
+      await tx.product.delete({ where: { id }, select: { id: true } });
+      return images.map(({ fileKey }) => fileKey);
+    }, TRANSACTION_OPTIONS);
   }
 }
