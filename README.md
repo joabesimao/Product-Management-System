@@ -105,6 +105,15 @@ or
 $ yarn test:unit
 ```
 
+**Testes de integração**
+
+Precisam do Postgres no ar (`npm run db:up`). Usam um banco próprio, `emarket_test`, criado na primeira execução e
+esvaziado a cada teste. Para usar outro, defina `TEST_DATABASE_URL`; o nome do banco precisa terminar em `_test`.
+
+```bash
+npm run test:integration
+```
+
 **Lint**
 
 ```bash

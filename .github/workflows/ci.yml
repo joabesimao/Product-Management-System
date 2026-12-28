@@ -40,3 +40,36 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: emarket
+          POSTGRES_PASSWORD: emarket
+          POSTGRES_DB: emarket_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U emarket -d emarket_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Prisma client
+        run: npx prisma generate
+
+      - name: Integration tests
+        run: npm run test:integration -- --ci
