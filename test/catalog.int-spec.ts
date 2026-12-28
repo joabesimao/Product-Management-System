@@ -69,7 +69,7 @@ const assertTestDatabase = async () => {
   }
 };
 
-const createProduct = (data: Partial<Omit<Product, 'id'>> = {}) =>
+const createProduct = (data: Partial<Omit<Product, 'id' | 'images'>> = {}) =>
   prisma.product.create({
     data: {
       name: 'Product',
@@ -111,7 +111,8 @@ describe('Catalog and store over HTTP', () => {
   beforeEach(async () => {
     await assertTestDatabase();
     await prisma.$executeRaw`
-      TRUNCATE "OrderItem", "Order", "CartItem", "Product", "Account"
+      TRUNCATE "OrderItem", "Order", "CartItem", "ProductImage", "Product",
+        "Account"
       RESTART IDENTITY`;
   });
 
@@ -145,6 +146,7 @@ describe('Catalog and store over HTTP', () => {
         stock: 5,
         category: 'Geral',
         status: true,
+        images: [],
       });
       expect(page.items[0]).not.toHaveProperty('searchText');
       expect(one.body).not.toHaveProperty('searchText');

@@ -7,6 +7,7 @@ export const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   TRUST_PROXY: z.coerce.number().int().nonnegative().default(0),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  IMAGES_DIR: z.string().min(1).default('./uploads'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must have at least 32 characters'),
 });
 

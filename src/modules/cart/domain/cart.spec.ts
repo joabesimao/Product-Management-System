@@ -7,6 +7,7 @@ const line = (overrides: Partial<CartLine> = {}): CartLine => ({
   stock: 5,
   active: true,
   quantity: 2,
+  image: null,
   ...overrides,
 });
 
@@ -42,6 +43,12 @@ describe('buildCart', () => {
     expect(buildCart([line(overrides)]).items[0].available).toBe(available);
   });
 
+  it('keeps the image of each product', () => {
+    const image = { id: 1, thumb: '/images/a-400.webp', full: '/images/a' };
+
+    expect(buildCart([line({ image })]).items[0].image).toEqual(image);
+  });
+
   it('exposes only the public fields', () => {
     expect(buildCart([line()]).items[0]).toEqual({
       productId: 1,
@@ -51,6 +58,7 @@ describe('buildCart', () => {
       quantity: 2,
       subtotal: 20,
       available: true,
+      image: null,
     });
   });
 });

@@ -3,6 +3,7 @@ import { MAX_INT4 } from '../../../shared/constants/int4';
 import { paginationSchema } from '../../../shared/pagination/pagination.schema';
 import { textSchema } from '../../../shared/validation/text.schema';
 import { PRODUCT_SORTS } from '../domain/product';
+import { MAX_PRODUCT_IMAGES } from '../domain/product-image';
 
 const MAX_SEARCH_LENGTH = 100;
 const MAX_PRICE = 99_999_999.99;
@@ -53,6 +54,14 @@ export const updateProductSchema = createProductSchema
     error: 'At least one field must be provided',
   });
 
+export const reorderImagesSchema = z.object({
+  imageIds: z
+    .array(z.number().int().positive().max(MAX_INT4))
+    .min(1)
+    .max(MAX_PRODUCT_IMAGES),
+});
+
+export type ReorderImagesInput = z.infer<typeof reorderImagesSchema>;
 export type ListProductsQuery = z.infer<typeof listProductsSchema>;
 export type ListCategoriesQuery = z.infer<typeof listCategoriesSchema>;
 export type CreateProductInput = z.infer<typeof createProductSchema>;

@@ -26,6 +26,18 @@ describe('PrismaCartRepository', () => {
           price: new Prisma.Decimal('19.90'),
           stock: 5,
           status: false,
+          images: [{ id: 7, fileKey: 'any_key' }],
+        },
+      },
+      {
+        productId: 3,
+        quantity: 1,
+        product: {
+          name: 'other_name',
+          price: new Prisma.Decimal('1.00'),
+          stock: 1,
+          status: true,
+          images: [],
         },
       },
     ]);
@@ -38,12 +50,41 @@ describe('PrismaCartRepository', () => {
         stock: 5,
         active: false,
         quantity: 3,
+        image: {
+          id: 7,
+          thumb: '/images/any_key-400.webp',
+          full: '/images/any_key-1200.webp',
+        },
+      },
+      {
+        productId: 3,
+        name: 'other_name',
+        price: 1,
+        stock: 1,
+        active: true,
+        quantity: 1,
+        image: null,
       },
     ]);
     expect(cartItem.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { accountId: 1 },
         orderBy: [{ createdAt: 'asc' }, { productId: 'asc' }],
+      }),
+    );
+    expect(cartItem.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          product: {
+            select: expect.objectContaining({
+              images: {
+                select: { id: true, fileKey: true },
+                orderBy: [{ position: 'asc' }, { id: 'asc' }],
+                take: 1,
+              },
+            }) as unknown,
+          },
+        }) as unknown,
       }),
     );
   });

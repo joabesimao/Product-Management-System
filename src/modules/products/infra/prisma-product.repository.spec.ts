@@ -12,7 +12,29 @@ const product = {
   status: true,
 };
 
-const record = { ...product, price: new Prisma.Decimal('19.90') };
+const record = {
+  ...product,
+  price: new Prisma.Decimal('19.90'),
+  images: [{ id: 7, fileKey: 'any_key' }],
+};
+
+const loaded = {
+  ...product,
+  images: [
+    {
+      id: 7,
+      thumb: '/images/any_key-400.webp',
+      full: '/images/any_key-1200.webp',
+    },
+  ],
+};
+
+const include = {
+  images: {
+    select: { id: true, fileKey: true },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+  },
+};
 
 const recordNotFound = () =>
   new Prisma.PrismaClientKnownRequestError('Record not found', {
@@ -21,19 +43,24 @@ const recordNotFound = () =>
   });
 
 const makeSut = () => {
+  const tx = {
+    $queryRaw: jest.fn(),
+    product: { delete: jest.fn() },
+    productImage: { findMany: jest.fn() },
+  };
   const prisma = {
+    $transaction: jest.fn((run: (client: typeof tx) => unknown) => run(tx)),
     product: {
       create: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
-      delete: jest.fn(),
       groupBy: jest.fn(),
     },
   };
   const sut = new PrismaProductRepository(prisma as unknown as PrismaService);
-  return { sut, prisma };
+  return { sut, prisma, tx };
 };
 
 describe('PrismaProductRepository', () => {
@@ -41,10 +68,17 @@ describe('PrismaProductRepository', () => {
     it('creates the product with the model fields only', async () => {
       const { sut, prisma } = makeSut();
       prisma.product.create.mockResolvedValueOnce(record);
-      const { id, ...data } = product;
+      const data = {
+        name: product.name,
+        description: product.description,
+        price: product.price,
+        stock: product.stock,
+        category: product.category,
+        status: product.status,
+      };
 
-      await expect(sut.add(product)).resolves.toEqual({ id, ...data });
-      expect(prisma.product.create).toHaveBeenCalledWith({ data });
+      await expect(sut.add(product)).resolves.toEqual(loaded);
+      expect(prisma.product.create).toHaveBeenCalledWith({ data, include });
     });
   });
 
@@ -55,7 +89,7 @@ describe('PrismaProductRepository', () => {
       prisma.product.count.mockResolvedValueOnce(21);
 
       await expect(sut.loadAll({ page: 3, limit: 10 })).resolves.toEqual({
-        items: [product],
+        items: [loaded],
         total: 21,
       });
       expect(prisma.product.findMany).toHaveBeenCalledWith({
@@ -63,6 +97,7 @@ describe('PrismaProductRepository', () => {
         orderBy: { id: 'asc' },
         skip: 20,
         take: 10,
+        include,
       });
     });
 
@@ -203,7 +238,11 @@ describe('PrismaProductRepository', () => {
       const { sut, prisma } = makeSut();
       prisma.product.findUnique.mockResolvedValueOnce(record);
 
-      await expect(sut.loadOne(1)).resolves.toEqual(product);
+      await expect(sut.loadOne(1)).resolves.toEqual(loaded);
+      expect(prisma.product.findUnique).toHaveBeenCalledWith({
+        where: { id: 1 },
+        include,
+      });
     });
 
     it('returns null when the product does not exist', async () => {
@@ -219,7 +258,12 @@ describe('PrismaProductRepository', () => {
       const { sut, prisma } = makeSut();
       prisma.product.update.mockResolvedValueOnce(record);
 
-      await expect(sut.update(1, { stock: 10 })).resolves.toEqual(product);
+      await expect(sut.update(1, { stock: 10 })).resolves.toEqual(loaded);
+      expect(prisma.product.update).toHaveBeenCalledWith({
+        where: { id: 1 },
+        data: { stock: 10 },
+        include,
+      });
     });
 
     it('returns null when the product does not exist', async () => {
@@ -238,23 +282,32 @@ describe('PrismaProductRepository', () => {
   });
 
   describe('delete', () => {
-    it('returns true when the product is deleted', async () => {
-      const { sut, prisma } = makeSut();
-      prisma.product.delete.mockResolvedValueOnce(record);
+    it('locks the product and returns the keys of its images', async () => {
+      const { sut, tx } = makeSut();
+      tx.$queryRaw.mockResolvedValueOnce([{ id: 1 }]);
+      tx.productImage.findMany.mockResolvedValueOnce([
+        { id: 7, fileKey: 'any_key' },
+        { id: 8, fileKey: 'other_key' },
+      ]);
 
-      await expect(sut.delete(1)).resolves.toBe(true);
+      await expect(sut.delete(1)).resolves.toEqual(['any_key', 'other_key']);
+      expect(tx.product.delete).toHaveBeenCalledWith({
+        where: { id: 1 },
+        select: { id: true },
+      });
     });
 
-    it('returns false when the product does not exist', async () => {
-      const { sut, prisma } = makeSut();
-      prisma.product.delete.mockRejectedValueOnce(recordNotFound());
+    it('returns null when the product does not exist', async () => {
+      const { sut, tx } = makeSut();
+      tx.$queryRaw.mockResolvedValueOnce([]);
 
-      await expect(sut.delete(1)).resolves.toBe(false);
+      await expect(sut.delete(1)).resolves.toBeNull();
+      expect(tx.product.delete).not.toHaveBeenCalled();
     });
 
     it('rethrows other errors', async () => {
-      const { sut, prisma } = makeSut();
-      prisma.product.delete.mockRejectedValueOnce(new Error('db down'));
+      const { sut, tx } = makeSut();
+      tx.$queryRaw.mockRejectedValueOnce(new Error('db down'));
 
       await expect(sut.delete(1)).rejects.toThrow('db down');
     });

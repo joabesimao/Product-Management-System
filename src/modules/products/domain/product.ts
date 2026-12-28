@@ -1,4 +1,5 @@
 import type { Pagination } from '../../../shared/pagination/pagination';
+import type { ProductImage } from './product-image';
 
 export interface ProductModel {
   name: string;
@@ -17,6 +18,7 @@ export interface Product {
   stock: number;
   category: string;
   status: boolean;
+  images: ProductImage[];
 }
 
 export const PRODUCT_SORTS = [
