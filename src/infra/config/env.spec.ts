@@ -10,6 +10,10 @@ describe('validateEnv', () => {
     expect(validateEnv(env).TRUST_PROXY).toBe(0);
   });
 
+  it('stores the images in ./uploads by default', () => {
+    expect(validateEnv(env).IMAGES_DIR).toBe('./uploads');
+  });
+
   it('reads the number of proxies', () => {
     expect(validateEnv({ ...env, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2);
   });

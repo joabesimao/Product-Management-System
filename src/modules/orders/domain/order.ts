@@ -1,6 +1,6 @@
 import { EmptyCartError, UnavailableItemsError } from '../../../shared/errors';
 import type { Pagination } from '../../../shared/pagination/pagination';
-import { buildCart, Cart, CartLine } from '../../cart/domain/cart';
+import { buildCart, PricedCart, PricedLine } from '../../cart/domain/cart';
 
 export const OrderStatus = {
   PENDING: 'PENDING',
@@ -60,7 +60,7 @@ export interface OrderList<T extends Order = Order> {
 
 export type OrderPage<T extends Order = Order> = OrderList<T> & Pagination;
 
-export const checkOut = (lines: CartLine[]): Cart => {
+export const checkOut = (lines: PricedLine[]): PricedCart => {
   const cart = buildCart(lines);
   if (cart.items.length === 0) {
     throw new EmptyCartError();

@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# uploaded product images
+/uploads
+
 # Logs
 logs
 *.log

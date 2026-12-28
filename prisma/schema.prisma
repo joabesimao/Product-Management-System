@@ -8,23 +8,35 @@ generator client {
 }
 
 model Product {
-  id          Int         @id @default(autoincrement())
+  id          Int            @id @default(autoincrement())
   name        String
   description String
-  price       Decimal     @db.Decimal(10, 2)
+  price       Decimal        @db.Decimal(10, 2)
   stock       Int
   category    String
   status      Boolean
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  searchText  String?     @default(dbgenerated())
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  searchText  String?        @default(dbgenerated())
   cartItems   CartItem[]
   orderItems  OrderItem[]
+  images      ProductImage[]
 
   @@index([category, status])
   @@index([price, id])
   @@index([createdAt, id])
   @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin)
+}
+
+model ProductImage {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  fileKey   String   @unique
+  position  Int
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
 }
 
 enum Role {

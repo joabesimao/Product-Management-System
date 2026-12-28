@@ -17,6 +17,7 @@ const makeProductList = (): Product[] => [
     stock: 10,
     category: 'any_category',
     status: true,
+    images: [],
   },
   {
     id: 2,
@@ -26,6 +27,7 @@ const makeProductList = (): Product[] => [
     stock: 10,
     category: 'other_category',
     status: true,
+    images: [],
   },
 ];
 
