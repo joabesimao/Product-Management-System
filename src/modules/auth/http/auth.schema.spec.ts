@@ -24,4 +24,10 @@ describe('auth schemas', () => {
       false,
     );
   });
+
+  it('rejects a name with a null character', () => {
+    expect(
+      signupSchema.safeParse({ name: 'any\0name', ...credentials }).success,
+    ).toBe(false);
+  });
 });
