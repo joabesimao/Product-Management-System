@@ -29,6 +29,8 @@ const productPage = { items: [product], total: 1, page: 1, limit: 20 };
 const categories = [{ name: 'peripherals', total: 1, minPrice: 100 }];
 
 const invalidIdBody = {
+  statusCode: 400,
+  error: 'ValidationError',
   message: 'Validation failed',
   errors: ['id: must be a positive integer'],
 };
@@ -96,6 +98,8 @@ describe('ProductsController', () => {
         .post('/products')
         .send({ ...input, price: 0 })
         .expect(400, {
+          statusCode: 400,
+          error: 'ValidationError',
           message: 'Validation failed',
           errors: ['price: Too small: expected number to be >0'],
         });
@@ -168,6 +172,8 @@ describe('ProductsController', () => {
       await request(app.getHttpServer())
         .get('/products?page=0&limit=101')
         .expect(400, {
+          statusCode: 400,
+          error: 'ValidationError',
           message: 'Validation failed',
           errors: [
             'page: must be a positive integer',
@@ -246,6 +252,8 @@ describe('ProductsController', () => {
         .put('/products/1')
         .send({})
         .expect(400, {
+          statusCode: 400,
+          error: 'ValidationError',
           message: 'Validation failed',
           errors: ['body: At least one field must be provided'],
         });

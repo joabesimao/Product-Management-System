@@ -204,10 +204,12 @@ Os contratos são classes abstratas, que servem ao mesmo tempo de tipo e de toke
 }
 ```
 
-Os erros de validação têm outro formato e listam cada campo inválido:
+Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada campo inválido:
 
 ```json
 {
+  "statusCode": 400,
+  "error": "ValidationError",
   "message": "Validation failed",
   "errors": ["price: must have at most 2 decimal places"]
 }
