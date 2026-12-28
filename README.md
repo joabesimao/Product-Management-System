@@ -22,6 +22,7 @@ API REST de uma loja virtual: catálogo de produtos, contas com papéis, carrinh
 **O que a API faz**
 
 - **Catálogo público**, com paginação, busca sem acentos, filtros, ordenação e categorias.
+- **Fotos dos produtos**, com até 5 por produto, convertidas para WebP em dois tamanhos.
 - **Contas** com login por JWT, papéis de cliente e administrador e limite de tentativas.
 - **Carrinho** por conta, guardado no banco.
 - **Pedidos** criados a partir do carrinho, com baixa de estoque segura em compras simultâneas, acompanhamento de status e cancelamento.
@@ -39,6 +40,7 @@ API REST de uma loja virtual: catálogo de produtos, contas com papéis, carrinh
 | NestJS 11 e TypeScript   | Aplicação                           |
 | PostgreSQL 17 e Prisma 6 | Banco, migrações e acesso aos dados |
 | Zod                      | Validação das entradas e do `.env`  |
+| sharp                    | Processamento das fotos             |
 | JWT e bcrypt             | Autenticação e hash de senhas       |
 | Jest e Supertest         | Testes unitários e de integração    |
 | Docker e GitHub Actions  | Ambiente local, imagem e CI         |
@@ -80,6 +82,7 @@ A API confere as variáveis ao iniciar e não sobe se alguma for inválida.
 | `NODE_ENV`     | Não         | `development` | `development`, `test` ou `production`                          |
 | `PORT`         | Não         | `3000`        | Porta da API                                                   |
 | `TRUST_PROXY`  | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção) |
+| `IMAGES_DIR`   | Não         | `./uploads`   | Pasta das fotos, criada ao iniciar; veja [Fotos](#fotos)       |
 
 As variáveis `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `POSTGRES_PORT` configuram só o banco do Docker Compose. Ele usa a porta `5433` para não conflitar com outro Postgres na `5432`. Se mudar alguma, ajuste também a `DATABASE_URL`.
 
@@ -104,7 +107,7 @@ Para rodar a API e o banco no Docker, com o `.env` já preenchido:
 docker compose --profile app up -d --build
 ```
 
-As migrações são aplicadas quando o container inicia. Para criar o administrador, dispense o `npm run build` e troque o `npm run admin:create` por:
+As migrações são aplicadas quando o container inicia, e as fotos ficam no volume `uploads`. Para criar o administrador, dispense o `npm run build` e troque o `npm run admin:create` por:
 
 ```bash
 docker compose exec -e ADMIN_EMAIL=admin@exemplo.com -e ADMIN_PASSWORD api npm run admin:create
@@ -189,7 +192,7 @@ Os contratos são classes abstratas, que servem ao mesmo tempo de tipo e de toke
 
 ### Convenções
 
-- Corpo e resposta em JSON. As respostas trazem o dado diretamente, sem envelope.
+- Corpo e resposta em JSON, exceto no envio e na entrega de fotos. As respostas trazem o dado diretamente, sem envelope.
 - Rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>`.
 - Campos desconhecidos no corpo são ignorados.
 - Tipos do corpo não são convertidos: `"10"` não vale como `10`.
@@ -215,15 +218,16 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 }
 ```
 
-| Código | Quando acontece                                                            |
-| ------ | -------------------------------------------------------------------------- |
-| `400`  | Dados inválidos                                                            |
-| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados               |
-| `403`  | A conta não tem o papel exigido                                            |
-| `404`  | O recurso não existe ou não pode ser visto por quem pediu                  |
-| `409`  | E-mail em uso, estoque insuficiente, carrinho vazio ou status incompatível |
-| `429`  | Tentativas demais no login ou no cadastro                                  |
-| `500`  | Erro inesperado; o detalhe fica só no log da API                           |
+| Código | Quando acontece                                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Dados inválidos                                                                                                      |
+| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados                                                         |
+| `403`  | A conta não tem o papel exigido                                                                                      |
+| `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                            |
+| `409`  | E-mail em uso, estoque insuficiente, carrinho vazio, status incompatível, limite de fotos ou ordem de fotos inválida |
+| `413`  | Arquivo acima de 5 MB                                                                                                |
+| `429`  | Tentativas demais no login ou no cadastro                                                                            |
+| `500`  | Erro inesperado; o detalhe fica só no log da API                                                                     |
 
 ### Autenticação
 
@@ -282,7 +286,45 @@ O `POST` exige todos os campos. O `PUT` aceita só os que vão mudar, com pelo m
 | `category`    | Texto com no mínimo 3 caracteres                                          |
 | `status`      | `true` (ativo) ou `false` (inativo)                                       |
 
-O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
+O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`. As fotos do produto são apagadas junto.
+
+#### Fotos
+
+Todo produto traz o campo `images`, na ordem definida pelo administrador. A primeira é a capa, e a lista é vazia quando não há fotos:
+
+```json
+{
+  "images": [
+    {
+      "id": 1,
+      "thumb": "/images/3f2b8c1a-9d4e-4f6a-b2c3-1a2b3c4d5e6f-400.webp",
+      "full": "/images/3f2b8c1a-9d4e-4f6a-b2c3-1a2b3c4d5e6f-1200.webp"
+    }
+  ]
+}
+```
+
+Os caminhos são relativos à URL da API.
+
+| Método | Rota                            | Acesso  | Descrição                |
+| ------ | ------------------------------- | ------- | ------------------------ |
+| POST   | `/products/:id/images`          | `ADMIN` | Enviar uma foto (`201`)  |
+| PUT    | `/products/:id/images/order`    | `ADMIN` | Reordenar as fotos       |
+| DELETE | `/products/:id/images/:imageId` | `ADMIN` | Remover uma foto (`204`) |
+| GET    | `/images/:file`                 | Público | Baixar uma foto          |
+
+- O envio é `multipart/form-data`, com um único arquivo no campo `file`, sem outros campos, de até 5 MB (5 × 1024 × 1024 bytes).
+- São aceitos JPEG, PNG e WebP, reconhecidos pelo conteúdo, não pelo nome, com até 50 milhões de pixels.
+- A foto é girada conforme a orientação EXIF e salva em WebP com 400 e 1200 pixels de largura, sem ampliar e sem metadados (como a localização GPS). O original não é guardado.
+- Cada produto aceita até 5 fotos; a sexta responde `409` (`ImageLimitError`). Produtos inativos também aceitam.
+- A reordenação recebe `{ "imageIds": [2, 1] }`, com todas as fotos do produto, cada uma uma vez, e devolve a lista na nova ordem. Outro conjunto responde `409` (`InvalidImageOrderError`).
+- `GET /images/:file` responde `image/webp`, com cache de um ano: o nome do arquivo nunca é reaproveitado.
+
+```bash
+curl -s "$API/products/1/images" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -F file=@foto.jpg
+```
 
 #### Paginação, filtros e ordenação
 
@@ -344,13 +386,15 @@ O `PUT` recebe `{ "quantity": 2 }`, um inteiro de 1 a 999 que **substitui** a qu
       "stock": 8,
       "quantity": 2,
       "subtotal": 39.8,
-      "available": true
+      "available": true,
+      "image": null
     }
   ],
   "total": 39.8
 }
 ```
 
+- `image` é a capa do produto, no formato dos itens de `images`, ou `null` se não houver foto.
 - Produto inexistente ou inativo responde `404`; quantidade acima do estoque, `409`.
 - Remover um produto que não está no carrinho responde `404`.
 - O carrinho **não reserva estoque** e mostra sempre o preço atual do produto.
@@ -463,6 +507,7 @@ curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
 ## Produção
 
 - **`TRUST_PROXY`:** atrás de um proxy ou balanceador, informe o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite, e qualquer pessoa consegue bloquear o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
+- **Fotos:** ficam no disco, em `IMAGES_DIR`. Use um volume persistente e inclua-o no backup junto com o banco. Várias instâncias precisam compartilhar o mesmo armazenamento.
 - **Várias instâncias:** os limites de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
 - **Migrações:** a imagem Docker aplica as migrações pendentes ao iniciar. Fora do Docker, rode `npm run db:deploy` antes de subir a nova versão.
 - **Banco com dados de versões antigas:** a migração `product_price_decimal` arredonda os preços existentes para 2 casas. Faça backup e confira os preços antes de aplicá-la.

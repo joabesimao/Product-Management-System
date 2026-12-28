@@ -8,6 +8,7 @@ const line = {
   stock: 3,
   active: true,
   quantity: 3,
+  image: null,
 };
 
 describe('checkOut', () => {

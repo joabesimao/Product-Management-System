@@ -20,6 +20,7 @@ const inactiveProduct = {
   stock: 5,
   category: 'peripherals',
   status: false,
+  images: [],
 };
 const productPage = { items: [inactiveProduct], total: 1, page: 1, limit: 20 };
 

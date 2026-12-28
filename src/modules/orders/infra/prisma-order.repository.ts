@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
+import { TRANSACTION_OPTIONS } from '../../../infra/db/prisma/transaction-options';
 import { InvalidOrderStatusError } from '../../../shared/errors';
-import { CartLine } from '../../cart/domain/cart';
+import { PricedLine } from '../../cart/domain/cart';
 import {
   checkOut,
   CUSTOMER_CANCEL_ORIGINS,
@@ -16,8 +17,6 @@ import {
 } from '../domain/order';
 import { OrderRepository } from '../domain/order.repository';
 
-const TRANSACTION_OPTIONS = { maxWait: 5_000, timeout: 10_000 };
-
 const WITH_ITEMS = {
   items: { orderBy: { id: 'asc' } },
 } satisfies Prisma.OrderInclude;
@@ -30,10 +29,10 @@ type OrderRecord = Prisma.OrderGetPayload<{ include: typeof WITH_ITEMS }>;
 type CustomerOrderRecord = Prisma.OrderGetPayload<{
   include: typeof WITH_CUSTOMER;
 }>;
-type ProductRow = Omit<CartLine, 'price' | 'quantity'> & {
+type ProductRow = Omit<PricedLine, 'price' | 'quantity'> & {
   price: Prisma.Decimal;
 };
-type QuantityRow = Pick<CartLine, 'productId' | 'quantity'>;
+type QuantityRow = Pick<PricedLine, 'productId' | 'quantity'>;
 
 const toOrder = ({
   id,
@@ -93,7 +92,7 @@ const lockCartQuantities = (
 const loadLockedCart = async (
   tx: Prisma.TransactionClient,
   accountId: number,
-): Promise<CartLine[]> => {
+): Promise<PricedLine[]> => {
   const products = await lockCartProducts(tx, accountId);
   if (products.length === 0) return [];
 

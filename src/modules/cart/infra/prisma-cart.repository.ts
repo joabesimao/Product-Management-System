@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
+import { toProductImage } from '../../products/domain/product-image';
+import { STORED_IMAGES } from '../../products/infra/prisma-product-image.args';
 import { CartLine } from '../domain/cart';
 import { CartRepository } from '../domain/cart.repository';
 
@@ -20,7 +22,13 @@ export class PrismaCartRepository implements CartRepository {
         productId: true,
         quantity: true,
         product: {
-          select: { name: true, price: true, stock: true, status: true },
+          select: {
+            name: true,
+            price: true,
+            stock: true,
+            status: true,
+            images: { ...STORED_IMAGES, take: 1 },
+          },
         },
       },
     });
@@ -31,6 +39,7 @@ export class PrismaCartRepository implements CartRepository {
       stock: product.stock,
       active: product.status,
       quantity,
+      image: product.images[0] ? toProductImage(product.images[0]) : null,
     }));
   }
 
