@@ -1,23 +1,26 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import {
+  Injectable,
+  OnApplicationShutdown,
+  OnModuleInit,
+} from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 @Injectable()
 export class PrismaService
   extends PrismaClient
-  implements OnModuleInit, OnModuleDestroy
+  implements OnModuleInit, OnApplicationShutdown
 {
   constructor() {
     super({ omit: { product: { searchText: true } } });
   }
 
-  async onModuleDestroy() {
-    await this.$disconnect();
-  }
   async onModuleInit() {
     await this.$connect();
   }
 
-  async enableShutdownHooks() {
+  // Nest runs onModuleDestroy before closing the HTTP server, while requests
+  // may still need the database.
+  async onApplicationShutdown() {
     await this.$disconnect();
   }
 }
