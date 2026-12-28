@@ -1,66 +1,91 @@
 # Product Management System
 
-API REST desenvolvida com Node.js + NestJS + TypeScript, seguindo Clean Architecture, utilizando Prisma ORM com PostgreSQL, autenticação com JWT, criptografia com bcrypt e validação de dados com Zod.
-
-Projeto focado em boas práticas de arquitetura, separação de responsabilidades e escalabilidade.
+API REST de uma loja virtual: catálogo de produtos, contas com papéis, carrinho e pedidos com baixa de estoque. Feita com NestJS, TypeScript, Prisma e PostgreSQL, em Clean Architecture organizada por funcionalidade.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](https://opensource.org/licenses/MIT)
 
-## Resumo
+## Sumário
 
-- [Requisitos](#Requisitos)
-- [Instalação](#Instalação)
-- [Testes](#Testes)
-- [Arquitetura](##Arquitetura)
-- [Banco de Dados](#BancodeDados)
-- [Tecnologias](#Tecnologias)
+- [Visão geral](#visão-geral)
+- [Como rodar](#como-rodar)
+- [Scripts](#scripts)
+- [Testes](#testes)
+- [Arquitetura](#arquitetura)
+- [Decisões técnicas](#decisões-técnicas)
+- [API](#api)
+- [Exemplo de uso](#exemplo-de-uso)
+- [Produção](#produção)
+- [Autor](#autor)
 
----
+## Visão geral
 
-## Requisitos
+**O que a API faz**
 
-- [NodeJs](https://nodejs.org/en/download/current)
-- Editor de Texto (e.g [VsCode](http://code.visualstudio.com/download))
-- [Git](https://git-scm.com/install/windows)
+- **Catálogo público**, com paginação, busca sem acentos, filtros, ordenação e categorias.
+- **Contas** com login por JWT, papéis de cliente e administrador e limite de tentativas.
+- **Carrinho** por conta, guardado no banco.
+- **Pedidos** criados a partir do carrinho, com baixa de estoque segura em compras simultâneas, acompanhamento de status e cancelamento.
 
-## ▶️ Instalação
+**O que ainda não faz**
+
+- Pagamento real: um administrador marca o pedido como pago.
+- Endereço de entrega e frete.
+- Carrinho para visitante sem conta.
+
+**Tecnologias**
+
+| Tecnologia               | Uso                                 |
+| ------------------------ | ----------------------------------- |
+| NestJS 11 e TypeScript   | Aplicação                           |
+| PostgreSQL 17 e Prisma 6 | Banco, migrações e acesso aos dados |
+| Zod                      | Validação das entradas e do `.env`  |
+| JWT e bcrypt             | Autenticação e hash de senhas       |
+| Jest e Supertest         | Testes unitários e de integração    |
+| Docker e GitHub Actions  | Ambiente local, imagem e CI         |
+
+## Como rodar
+
+### Requisitos
+
+- [Node.js](https://nodejs.org/) 22.22.1 ou superior
+- [Docker](https://docs.docker.com/get-docker/) com Docker Compose
+
+### Instalação
 
 ```bash
 git clone https://github.com/joabesimao/Product-Management-System.git
+cd Product-Management-System
 npm install
-```
-
-Requer também [Docker](https://docs.docker.com/get-docker/) com Docker Compose.
-
-#### ⚙️ Variáveis de ambiente
-
-Copie o modelo e troque o `JWT_SECRET` por um valor aleatório (ex.: `openssl rand -hex 32`):
-
-```bash
 cp .env.example .env
 ```
 
-O Postgres local roda na porta `5433` para não conflitar com outro Postgres na `5432`.
-
-### Banco de dados
+No `.env`, troque o `JWT_SECRET` por um valor aleatório, como o gerado por `openssl rand -hex 32`. Depois, suba o banco, aplique as migrações e inicie a API:
 
 ```bash
 npm run db:up
 npm run db:migrate
+npm run start:dev
 ```
 
-| Script                | O que faz                                  |
-| --------------------- | ------------------------------------------ |
-| `npm run db:up`       | Sobe o Postgres no Docker                  |
-| `npm run db:down`     | Para os containers (os dados ficam salvos) |
-| `npm run db:migrate`  | Cria/aplica migrações em desenvolvimento   |
-| `npm run db:deploy`   | Aplica migrações existentes (produção)     |
-| `npm run db:generate` | Gera o Prisma Client                       |
-| `npm run db:studio`   | Abre o Prisma Studio                       |
+A API responde em `http://localhost:3000`. O banco começa vazio: para cadastrar produtos, [crie um administrador](#primeiro-administrador).
+
+### Variáveis de ambiente
+
+A API confere as variáveis ao iniciar e não sobe se alguma for inválida.
+
+| Variável       | Obrigatória | Padrão        | Descrição                                                      |
+| -------------- | ----------- | ------------- | -------------------------------------------------------------- |
+| `DATABASE_URL` | Sim         |               | Conexão com o PostgreSQL                                       |
+| `JWT_SECRET`   | Sim         |               | Chave que assina os tokens, com no mínimo 32 caracteres        |
+| `NODE_ENV`     | Não         | `development` | `development`, `test` ou `production`                          |
+| `PORT`         | Não         | `3000`        | Porta da API                                                   |
+| `TRUST_PROXY`  | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção) |
+
+As variáveis `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `POSTGRES_PORT` configuram só o banco do Docker Compose. Ele usa a porta `5433` para não conflitar com outro Postgres na `5432`. Se mudar alguma, ajuste também a `DATABASE_URL`.
 
 ### Primeiro administrador
 
-O cadastro pela API sempre cria contas `CUSTOMER`, e só um `ADMIN` altera produtos. Com o banco migrado, crie o administrador pelo terminal (senha de no mínimo 12 caracteres; `ADMIN_NAME` é opcional):
+O cadastro pela API sempre cria contas `CUSTOMER`, e só um `ADMIN` altera produtos. Com o banco migrado, crie o administrador pelo terminal:
 
 ```bash
 npm run build
@@ -69,123 +94,149 @@ ADMIN_EMAIL=admin@exemplo.com npm run admin:create
 unset ADMIN_PASSWORD
 ```
 
-Com a API em container, troque o `npm run build` e o `npm run admin:create` por:
+O `read` espera você digitar a senha, de no mínimo 12 caracteres, sem deixá-la no histórico do terminal. `ADMIN_NAME` é opcional. Se o e-mail já tiver conta, o comando falha sem alterar nada.
 
-```bash
-docker compose exec -e ADMIN_EMAIL=admin@exemplo.com -e ADMIN_PASSWORD api npm run admin:create
-```
+### Tudo em containers
 
-O `read` evita que a senha fique no histórico do terminal. Se o e-mail já tiver conta, o comando falha sem alterar nada.
-
-### Rodando o projeto
-
-```bash
-npm run start:dev
-```
-
-Ou tudo em containers (API + banco), na porta `3000`:
+Para rodar a API e o banco no Docker, com o `.env` já preenchido:
 
 ```bash
 docker compose --profile app up -d --build
 ```
 
+As migrações são aplicadas quando o container inicia. Para criar o administrador, dispense o `npm run build` e troque o `npm run admin:create` por:
+
+```bash
+docker compose exec -e ADMIN_EMAIL=admin@exemplo.com -e ADMIN_PASSWORD api npm run admin:create
+```
+
+## Scripts
+
+| Script                     | O que faz                                                  |
+| -------------------------- | ---------------------------------------------------------- |
+| `npm run start:dev`        | Inicia a API e reinicia a cada mudança                     |
+| `npm run build`            | Compila para `dist/`                                       |
+| `npm run start:prod`       | Inicia a versão compilada                                  |
+| `npm run admin:create`     | Cria um administrador (exige o build)                      |
+| `npm test`                 | Testes unitários                                           |
+| `npm run test:cov`         | Testes unitários com cobertura                             |
+| `npm run test:integration` | Testes de integração (exige o banco no ar)                 |
+| `npm run typecheck`        | Confere os tipos                                           |
+| `npm run lint:check`       | Confere lint e formatação                                  |
+| `npm run lint`             | Corrige lint e formatação                                  |
+| `npm run db:up`            | Sobe o Postgres no Docker                                  |
+| `npm run db:down`          | Remove os containers; os dados ficam salvos no volume      |
+| `npm run db:migrate`       | Cria e aplica migrações em desenvolvimento                 |
+| `npm run db:deploy`        | Aplica as migrações existentes, sem criar novas (produção) |
+| `npm run db:generate`      | Gera o Prisma Client                                       |
+| `npm run db:studio`        | Abre o Prisma Studio                                       |
+
 ## Testes
-
-Para rodar os testes do projeto, execute os seguintes comandos:
-
-**Unit Tests**
-
-```bash
-$ npm run test:unit
-```
-
-or
-
-```bash
-$ yarn test:unit
-```
-
-**Testes de integração**
-
-Precisam do Postgres no ar (`npm run db:up`). Usam um banco próprio, `emarket_test`, criado na primeira execução e
-esvaziado a cada teste. Para usar outro, defina `TEST_DATABASE_URL`; o nome do banco precisa terminar em `_test`.
-
-```bash
-npm run test:integration
-```
-
-**Lint**
-
-```bash
-$ npm run lint
-```
-
-or
-
-```bash
-$ yarn lint
-```
-
-**Style Check**
-
-```bash
-npm run style:check
-npm run style:fix
-yarn style:check
-yarn style:fix
-```
-
-**All Tests**
 
 ```bash
 npm test
+npm run db:up
+npm run test:integration
 ```
 
-or
+- **Unitários:** ficam ao lado do código, em `src/**/*.spec.ts`, e não precisam de banco.
+- **Integração:** ficam em `test/` e usam um Postgres real. Cobrem o catálogo e o fluxo de compra por HTTP e, direto nos repositórios, compras, pagamentos e cancelamentos simultâneos.
 
-```bash
-yarn test
-```
+Os testes de integração usam um banco próprio, `emarket_test`, criado na primeira execução e **esvaziado a cada teste**. Para usar outro, defina `TEST_DATABASE_URL`; o nome do banco precisa terminar em `_test`.
 
-### Servidor padrão
-
-```bash
-http://localhost:3000
-
-```
+O CI roda typecheck, lint, build e os dois tipos de teste em cada pull request. Localmente, os hooks do Git conferem o lint e a mensagem do commit ([Conventional Commits](https://www.conventionalcommits.org/pt-br/)) e, antes do push, os tipos e os testes unitários.
 
 ## Arquitetura
-
-O projeto segue os princípios da **Clean Architecture**, organizado por funcionalidade:
 
 ```
 src/
 ├── modules/
-│   ├── auth/ # Cadastro, login e guard que valida o token
-│   ├── cart/ # Carrinho de compras de cada conta
-│   ├── orders/ # Pedidos feitos a partir do carrinho
-│   └── products/ # Catálogo de produtos
-├── infra/ # Configuração, Prisma e módulos de infraestrutura
-├── shared/ # Decorators, erros, filtros, pipes e constantes comuns
-└── main.ts # Bootstrap da aplicação
+│   ├── auth/       # Cadastro, login, papéis e proteção das rotas
+│   ├── products/   # Catálogo
+│   ├── cart/       # Carrinho de cada conta
+│   └── orders/     # Pedidos feitos a partir do carrinho
+├── infra/          # Variáveis de ambiente e Prisma
+├── shared/         # Decorators, erros, filtros, paginação, pipes e validações comuns
+├── create-admin.ts # Comando que cria o administrador
+└── main.ts         # Inicialização da API
+prisma/             # Schema e migrações
+test/               # Testes de integração
 ```
 
-### 📌 Camadas de cada módulo
+Cada módulo tem quatro camadas:
 
-- **domain**: modelos e contratos (classes abstratas), sem depender das outras camadas
-- **application**: casos de uso, que dependem dos contratos do domínio
-- **http**: controllers do Nest e schemas de validação
-- **infra**: implementações dos contratos (Prisma, bcrypt)
+| Camada        | Responsabilidade                                    |
+| ------------- | --------------------------------------------------- |
+| `domain`      | Modelos, regras e contratos dos repositórios        |
+| `application` | Casos de uso, que dependem dos contratos do domínio |
+| `http`        | Controllers e schemas de validação                  |
+| `infra`       | Implementações dos contratos, com Prisma e bcrypt   |
 
-## 🔐 Autenticação
+Os contratos são classes abstratas, que servem ao mesmo tempo de tipo e de token de injeção do Nest. Assim, os casos de uso não conhecem o Prisma e são testados sem banco.
 
-- Cadastro de usuário (**signup**)
-- Login (**login**)
-- Autenticação via **JWT**, no cabeçalho `Authorization: Bearer <token>`
+## Decisões técnicas
 
-Toda rota exige token, exceto as marcadas com `@Public()`: cadastro, login e leitura de produtos.
+- **Estoque sem venda dupla.** O pedido é criado em uma transação que trava os produtos do carrinho antes de conferir o estoque. A trava segue sempre a ordem de `id`, o que evita que duas compras travem uma à outra (deadlock).
+- **Pedido como registro histórico.** Cada item guarda uma cópia do nome e do preço da compra. Alterar ou excluir o produto não muda pedidos antigos.
+- **Status mudam de forma condicional.** A atualização só vale se o pedido ainda estiver no status esperado. Em um pagamento e um cancelamento simultâneos, só um vence, e o estoque volta uma única vez.
+- **Preço em `Decimal(10,2)`.** O banco guarda o valor exato, e as somas do carrinho são feitas em centavos, sem erro de arredondamento.
+- **Rotas fechadas por padrão.** Toda rota exige token, a menos que use `@Public()`. Esquecer o decorator bloqueia o acesso em vez de expor a rota.
+- **Papel dentro do token.** Evita uma consulta ao banco por requisição. Em troca, uma mudança de papel só vale no próximo login.
+- **Login não revela contas.** E-mail inexistente e senha errada recebem a mesma resposta e passam pela mesma comparação de hash. O cadastro, porém, informa quando o e-mail já está em uso.
+- **Busca sem acentos no banco.** Uma coluna gerada guarda o texto normalizado, com índice de trigramas (`pg_trgm`).
 
-### Papéis
+## API
+
+### Convenções
+
+- Corpo e resposta em JSON. As respostas trazem o dado diretamente, sem envelope.
+- Rotas protegidas exigem o cabeçalho `Authorization: Bearer <token>`.
+- Campos desconhecidos no corpo são ignorados.
+- Tipos do corpo não são convertidos: `"10"` não vale como `10`.
+
+#### Erros
+
+```json
+{
+  "statusCode": 404,
+  "error": "NotFoundError",
+  "message": "Product not found"
+}
+```
+
+Os erros de validação têm outro formato e listam cada campo inválido:
+
+```json
+{
+  "message": "Validation failed",
+  "errors": ["price: must have at most 2 decimal places"]
+}
+```
+
+| Código | Quando acontece                                                            |
+| ------ | -------------------------------------------------------------------------- |
+| `400`  | Dados inválidos                                                            |
+| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados               |
+| `403`  | A conta não tem o papel exigido                                            |
+| `404`  | O recurso não existe ou não pode ser visto por quem pediu                  |
+| `409`  | E-mail em uso, estoque insuficiente, carrinho vazio ou status incompatível |
+| `429`  | Tentativas demais no login ou no cadastro                                  |
+| `500`  | Erro inesperado; o detalhe fica só no log da API                           |
+
+### Autenticação
+
+| Método | Rota           | Acesso  | Descrição                                |
+| ------ | -------------- | ------- | ---------------------------------------- |
+| POST   | `/auth/signup` | Público | Criar conta (`201`)                      |
+| POST   | `/auth/login`  | Público | Entrar; devolve `{ "accessToken": "…" }` |
+
+| Campo      | Regra                                                   |
+| ---------- | ------------------------------------------------------- |
+| `name`     | Só no cadastro, com no mínimo 3 caracteres              |
+| `email`    | E-mail válido; maiúsculas e minúsculas são equivalentes |
+| `password` | No mínimo 6 caracteres                                  |
+
+#### Papéis
 
 | Papel      | Permissões                                                                                                                |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -194,14 +245,7 @@ Toda rota exige token, exceto as marcadas com `@Public()`: cadastro, login e lei
 
 Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéis. O papel vai no token, que vale 1 hora: tokens já emitidos mantêm o papel antigo até expirar.
 
-### Rotas
-
-| Método | Rota           | Descrição   |
-| ------ | -------------- | ----------- |
-| POST   | `/auth/signup` | Criar conta |
-| POST   | `/auth/login`  | Autenticar  |
-
-### Limite de tentativas
+#### Limite de tentativas
 
 | Rota           | Limite                                                     |
 | -------------- | ---------------------------------------------------------- |
@@ -210,15 +254,7 @@ Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéi
 
 Os limites contam separadamente em cada rota, e logins bem-sucedidos também contam. Acima do limite, a API responde `429` com o cabeçalho `Retry-After` (em segundos), e o bloqueio dura a janela inteira a partir da tentativa excedente.
 
-A contagem fica na memória do processo: reiniciar a API zera os limites, e rodar várias instâncias exige um armazenamento compartilhado, como Redis.
-
-**Em produção atrás de um proxy ou balanceador, defina `TRUST_PROXY`** com o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite, e qualquer pessoa consegue bloquear o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
-
-## 📦 Produtos
-
-CRUD completo de produtos.
-
-### Rotas
+### Produtos
 
 | Método | Rota                   | Acesso  | Descrição                             |
 | ------ | ---------------------- | ------- | ------------------------------------- |
@@ -233,9 +269,20 @@ CRUD completo de produtos.
 
 Um produto está inativo quando `status` é `false`. Nas rotas públicas ele não aparece na lista, e a busca por id responde `404`, como se não existisse.
 
+O `POST` exige todos os campos. O `PUT` aceita só os que vão mudar, com pelo menos um:
+
+| Campo         | Regra                                                                     |
+| ------------- | ------------------------------------------------------------------------- |
+| `name`        | Texto com no mínimo 3 caracteres                                          |
+| `description` | Texto de 10 a 1000 caracteres                                             |
+| `price`       | Número maior que zero, com até 2 casas decimais e no máximo `99999999.99` |
+| `stock`       | Inteiro de 0 a 2147483647                                                 |
+| `category`    | Texto com no mínimo 3 caracteres                                          |
+| `status`      | `true` (ativo) ou `false` (inativo)                                       |
+
 O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`.
 
-### Paginação, filtros e ordenação
+#### Paginação, filtros e ordenação
 
 `GET /products` e `GET /admin/products` devolvem uma página por vez, por padrão em ordem de `id`:
 
@@ -263,7 +310,7 @@ Exemplo: `GET /products?category=Food&search=coffee&sort=price_asc`
 
 `total` é a quantidade de produtos que atendem aos filtros, em todas as páginas. Uma página além da última responde `200` com `items` vazio; um valor inválido ou vazio (ex.: `?search=`) responde `400`, então omita o parâmetro que não for usar.
 
-### Categorias
+#### Categorias
 
 `GET /products/categories` devolve as categorias dos produtos ativos, em ordem alfabética, com a quantidade de produtos e o menor preço de cada uma:
 
@@ -273,7 +320,7 @@ Exemplo: `GET /products?category=Food&search=coffee&sort=price_asc`
 
 Aceita `search`, `minPrice`, `maxPrice` e `inStock`, com as mesmas regras da lista de produtos.
 
-## 🛒 Carrinho
+### Carrinho
 
 Cada conta tem um carrinho, guardado no banco. Todas as rotas exigem token e só acessam o carrinho da própria conta.
 
@@ -308,7 +355,7 @@ O `PUT` recebe `{ "quantity": 2 }`, um inteiro de 1 a 999 que **substitui** a qu
 - `available` fica `false` quando o produto é desativado ou o estoque deixa de cobrir a quantidade. O item continua no carrinho e no `total`.
 - Um produto excluído do catálogo sai dos carrinhos.
 
-## 📋 Pedidos
+### Pedidos
 
 | Método | Rota                       | Acesso       | Descrição                                |
 | ------ | -------------------------- | ------------ | ---------------------------------------- |
@@ -348,7 +395,7 @@ O `POST` não recebe corpo: os itens vêm do carrinho, e os preços, do catálog
 - Em `/orders/:id`, um pedido de outra conta responde `404`, como se não existisse.
 - As rotas de administrador incluem `customer`, com `id`, `name` e `email` de quem comprou.
 
-### Status e cancelamento
+#### Status e cancelamento
 
 O pedido segue `PENDING → PAID → SHIPPED → DELIVERED`, sem pular nem voltar etapas. O administrador envia o próximo status no `PATCH`, por exemplo `{ "status": "PAID" }`.
 
@@ -359,145 +406,66 @@ O pedido segue `PENDING → PAID → SHIPPED → DELIVERED`, sem pular nem volta
 
 Cancelar devolve as unidades ao estoque dos produtos que ainda existem. Cancelar um pedido `PAID` não estorna pagamento, que ainda não é integrado. Uma mudança não permitida responde `409` (`InvalidOrderStatusError`), inclusive cancelar de novo.
 
-## 🧪 Validação
+## Exemplo de uso
 
-A validação dos dados é feita com **Zod**, pelo `ZodValidationPipe` (`src/shared/pipes`) e pelos schemas na pasta `http` de cada módulo (`src/modules/*/http`).
+Uma compra completa pelo terminal. Precisa do [jq](https://jqlang.org/) e de um administrador já criado; troque o e-mail e a senha dele no primeiro login.
 
-Exemplo:
+```bash
+API=http://localhost:3000
 
-- Email obrigatório
-- Senha mínima
-- Campos desconhecidos removidos
-- Tipos do corpo não são convertidos (ex.: `"10"` não vira `10`); `page` e `limit`, que chegam como texto na URL, viram números
-- `price` maior que zero, com até 2 casas decimais e no máximo `99999999.99`
+# Administrador cadastra um produto
+ADMIN_TOKEN=$(curl -s "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{ "email": "admin@exemplo.com", "password": "senha-do-admin" }' | jq -r .accessToken)
 
-## 🗄️ Banco de Dados
+PRODUCT_ID=$(curl -s "$API/products" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "name": "Café torrado",
+    "description": "Café em grãos, pacote de 500 g",
+    "price": 19.9,
+    "stock": 10,
+    "category": "Alimentos",
+    "status": true
+  }' | jq -r .id)
 
-### Prisma
+# Qualquer pessoa consulta o catálogo
+curl -s "$API/products?search=cafe&sort=price_asc" | jq
 
-- ORM responsável pela comunicação com o PostgreSQL
-- Migrations versionadas
-- Prisma Client gerado automaticamente
+# Cliente cria a conta e entra
+curl -s "$API/auth/signup" \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "Cliente", "email": "cliente@exemplo.com", "password": "12345678" }' | jq
 
----
+TOKEN=$(curl -s "$API/auth/login" \
+  -H 'Content-Type: application/json' \
+  -d '{ "email": "cliente@exemplo.com", "password": "12345678" }' | jq -r .accessToken)
 
-## Exemplos de Utilização da API:
+# Coloca 2 unidades no carrinho e fecha o pedido
+curl -s -X PUT "$API/cart/items/$PRODUCT_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{ "quantity": 2 }' | jq
 
-Para fins de validação, seguem CURLs de exemplo de utilização dos endpoints da API.
-Copie e cole o CURL no seu client preferido e.g. [Insomnia](https://insomnia.rest/download), [Postman](https://www.postman.com/downloads/).
+ORDER_ID=$(curl -s -X POST "$API/orders" \
+  -H "Authorization: Bearer $TOKEN" | jq -r .id)
 
-### Login Usuario:
-
-```javascript
-curl --location 'http://localhost:3000/auth/login' \
---header 'Content-Type: application/json' \
---data-raw '{
-"email":"exemplo@email.com",
-"password": "12345678"
-}'
+# Administrador confirma o pagamento
+curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{ "status": "PAID" }' | jq
 ```
 
-Obs: criar, atualizar e remover produtos exige uma conta `ADMIN`. Após o login, envie o valor do campo `accessToken` no cabeçalho `Authorization: Bearer <token>`. A leitura de produtos ativos é pública.
+## Produção
 
-### Listar produtos:
-
-```javascript
-curl --request GET \
- --url 'http://localhost:3000/products?page=1&limit=20' \
- --header 'User-Agent: insomnia/12.3.0'
-```
-
-### Buscar um produto por id :
-
-```javascript
-curl --request GET \
- --url http://localhost:3000/products \:id
---header 'User-Agent: insomnia/12.3.0'
-```
-
-### Criar um produto:
-
-```javascript
-curl --location 'http://localhost:3000/products/' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer <token>' \
---data '{
-"name": "produto",
-"description": "novo produto",
-"price": 19.9,
-"stock": 10,
-"category":"eletronicos",
-"status": true
-}'
-```
-
-### Atualizar um produto:
-
-```javascript
-curl --location --request PUT 'http://localhost:3000/products/1' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer <token>' \
---data '{
-"name": "produto 2",
-"description": "novo produto",
-"price": 19.9,
-"stock": 10,
-"category":"eletronicos",
-"status": true
-}'
-```
-
-### Deletar um produto:
-
-```javascript
-curl --request DELETE \
-  --url http://localhost:3000/products/1 \
-  --header 'Content-Type: application/json' \
-  --header 'Authorization: Bearer <token>'
-```
-
-### Cadastrar um Usuario:
-
-```javascript
-curl --location 'http://localhost:3000/auth/signup' \
---header 'Content-Type: application/json' \
---data-raw '{
-"name": "user",
-"email":"exemplo@email.com",
-"password": "12345678"
-}'
-```
-
----
+- **`TRUST_PROXY`:** atrás de um proxy ou balanceador, informe o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite, e qualquer pessoa consegue bloquear o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
+- **Várias instâncias:** os limites de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
+- **Migrações:** a imagem Docker aplica as migrações pendentes ao iniciar. Fora do Docker, rode `npm run db:deploy` antes de subir a nova versão.
+- **Banco com dados de versões antigas:** a migração `product_price_decimal` arredonda os preços existentes para 2 casas. Faça backup e confira os preços antes de aplicá-la.
+- **`JWT_SECRET`:** use um valor próprio para cada ambiente. Trocá-lo invalida todos os tokens emitidos.
 
 ## Autor
 
-- [@JoabeSimao](https://github.com/joabesimao)
-
-## Tecnologias
-
-Neste projeto foram usadas as seguintes tecnologias
-
-- Node.js
-
-- NestJS
-
-- TypeScript
-
-- Prisma ORM
-
-- PostgreSQL
-
-- JWT (@nestjs/jwt)
-
-- bcrypt
-
-- Zod (validação)
-
-![TypeScript](https://img.shields.io/badge/typescript-%23007ACC.svg?style=for-the-badge&logo=typescript&logoColor=white) ![NodeJS](https://img.shields.io/badge/node.js-6DA55F?style=for-the-badge&logo=node.js&logoColor=white) ![Jest](https://img.shields.io/badge/-jest-%23C21325?style=for-the-badge&logo=jest&logoColor=white) ![ESLint](https://img.shields.io/badge/ESLint-4B3263?style=for-the-badge&logo=eslint&logoColor=white) ![Visual Studio Code](https://img.shields.io/badge/VisualStudioCode-0078d7.svg?style=for-the-badge&logo=visual-studio-code&logoColor=white)
-
-- [Node.js](https://nodejs.org/)
-- [Visual Studio Code](https://code.visualstudio.com/)- editor de texto com os plugins instalados: - [DotENV](https://github.com/mikestead/vscode-dotenv), [ESLint](https://github.com/Microsoft/vscode-eslint), [GitLens](https://github.com/eamodio/vscode-gitlens) e [vscode-icons](https://github.com/vscode-icons/vscode-icons).
-- [Jest](https://jestjs.io/) - Javascript Test Framework.
-- [ESLint](https://github.com/eslint/eslint) - ESLint para padronização.
-- [Prettier](https://prettier.io/) - para formatação.
+[@joabesimao](https://github.com/joabesimao)
