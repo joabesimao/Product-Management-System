@@ -1,14 +1,11 @@
 import { z } from 'zod';
 import { MAX_INT4 } from '../../../shared/constants/int4';
 import { paginationSchema } from '../../../shared/pagination/pagination.schema';
+import { textSchema } from '../../../shared/validation/text.schema';
 import { PRODUCT_SORTS } from '../domain/product';
 
 const MAX_SEARCH_LENGTH = 100;
 const MAX_PRICE = 99_999_999.99;
-
-const textParam = z.string().refine((value) => !value.includes('\0'), {
-  error: 'must not contain null characters',
-});
 
 const hasAtMostTwoDecimals = (value: number): boolean =>
   Number(value.toFixed(2)) === value;
@@ -22,7 +19,7 @@ const priceParam = z
   .pipe(z.number().max(MAX_PRICE));
 
 const filterFields = {
-  search: textParam.trim().min(1).max(MAX_SEARCH_LENGTH).optional(),
+  search: textSchema.trim().min(1).max(MAX_SEARCH_LENGTH).optional(),
   minPrice: priceParam.optional(),
   maxPrice: priceParam.optional(),
   inStock: z
@@ -35,18 +32,18 @@ export const listCategoriesSchema = z.object(filterFields);
 
 export const listProductsSchema = paginationSchema.extend({
   ...filterFields,
-  category: textParam.min(1).optional(),
+  category: textSchema.min(1).optional(),
   sort: z.enum(PRODUCT_SORTS).optional(),
 });
 
 export const createProductSchema = z.object({
-  name: z.string().min(3),
-  description: z.string().min(10).max(1000),
+  name: textSchema.min(3),
+  description: textSchema.min(10).max(1000),
   price: z.number().positive().max(MAX_PRICE).refine(hasAtMostTwoDecimals, {
     error: 'must have at most 2 decimal places',
   }),
   stock: z.number().int().min(0).max(MAX_INT4),
-  category: z.string().min(3),
+  category: textSchema.min(3),
   status: z.boolean(),
 });
 

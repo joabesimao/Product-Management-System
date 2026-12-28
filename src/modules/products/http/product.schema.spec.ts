@@ -188,6 +188,17 @@ describe('createProductSchema', () => {
         .success,
     ).toBe(false);
   });
+
+  it.each(['name', 'description', 'category'])(
+    'rejects a %s with a null character',
+    (field) => {
+      const input = { [field]: 'any text\0value' };
+
+      expect(
+        createProductSchema.safeParse({ ...validProduct, ...input }).success,
+      ).toBe(false);
+    },
+  );
 });
 
 describe('updateProductSchema', () => {
@@ -222,4 +233,13 @@ describe('updateProductSchema', () => {
       false,
     );
   });
+
+  it.each(['name', 'description', 'category'])(
+    'rejects a %s with a null character',
+    (field) => {
+      const input = { [field]: 'any text\0value' };
+
+      expect(updateProductSchema.safeParse(input).success).toBe(false);
+    },
+  );
 });
