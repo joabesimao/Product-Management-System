@@ -33,6 +33,8 @@ describe('ParseIdPipe', () => {
       sut.transform('abc');
     } catch (error) {
       expect((error as BadRequestException).getResponse()).toEqual({
+        statusCode: 400,
+        error: 'ValidationError',
         message: 'Validation failed',
         errors: ['id: must be a positive integer'],
       });
