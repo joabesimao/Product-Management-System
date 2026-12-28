@@ -9,6 +9,7 @@ interface SutTypes {
 
 const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
   add: jest.fn(),
+  loadCategories: jest.fn(),
   loadAll: jest.fn(),
   loadOne: jest.fn(),
   update: jest.fn(),

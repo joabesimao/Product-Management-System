@@ -28,6 +28,7 @@ const makeProduct = (): Product => ({
 });
 
 const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
+  loadCategories: jest.fn(),
   loadAll: jest.fn(),
   loadOne: jest.fn(),
   update: jest.fn(),

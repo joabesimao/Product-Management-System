@@ -6,6 +6,7 @@ import request from 'supertest';
 import { DbAddProduct } from '../application/db-add-product';
 import { DbDeleteProduct } from '../application/db-delete-product';
 import { DbLoadAllProduct } from '../application/db-load-all-product';
+import { DbLoadCategories } from '../application/db-load-categories';
 import { DbLoadOneProduct } from '../application/db-load-one-product';
 import { DbUpdateProduct } from '../application/db-update-product';
 import { Role } from '../../../shared/constants/role';
@@ -25,6 +26,7 @@ const input = {
 };
 const product = { id: 1, ...input };
 const productPage = { items: [product], total: 1, page: 1, limit: 20 };
+const categories = [{ name: 'peripherals', total: 1, minPrice: 100 }];
 
 const invalidIdBody = {
   message: 'Validation failed',
@@ -42,6 +44,7 @@ describe('ProductsController', () => {
   const loadOne = jest.fn();
   const update = jest.fn();
   const remove = jest.fn();
+  const loadCategories = jest.fn();
   let app: INestApplication<Server>;
 
   beforeAll(async () => {
@@ -54,6 +57,7 @@ describe('ProductsController', () => {
         { provide: DbLoadOneProduct, useValue: { loadOne } },
         { provide: DbUpdateProduct, useValue: { update } },
         { provide: DbDeleteProduct, useValue: { delete: remove } },
+        { provide: DbLoadCategories, useValue: { load: loadCategories } },
       ],
     }).compile();
     app = moduleRef.createNestApplication();
@@ -66,6 +70,7 @@ describe('ProductsController', () => {
     loadOne.mockReset().mockResolvedValue(product);
     update.mockReset().mockResolvedValue(product);
     remove.mockReset().mockResolvedValue(undefined);
+    loadCategories.mockReset().mockResolvedValue(categories);
   });
 
   afterEach(() => {
@@ -174,6 +179,40 @@ describe('ProductsController', () => {
     });
   });
 
+  describe('GET /products/categories', () => {
+    it('lists the categories instead of matching the id route', async () => {
+      await request(app.getHttpServer())
+        .get('/products/categories')
+        .expect(200, categories);
+
+      expect(loadCategories).toHaveBeenCalledWith({});
+      expect(loadOne).not.toHaveBeenCalled();
+    });
+
+    it('passes the filters without including inactive products', async () => {
+      await request(app.getHttpServer())
+        .get(
+          '/products/categories?search=key&minPrice=1.5&maxPrice=200&inStock=true&includeInactive=true',
+        )
+        .expect(200);
+
+      expect(loadCategories).toHaveBeenCalledWith({
+        search: 'key',
+        minPrice: 1.5,
+        maxPrice: 200,
+        inStock: true,
+      });
+    });
+
+    it('rejects an invalid filter', async () => {
+      await request(app.getHttpServer())
+        .get('/products/categories?inStock=yes')
+        .expect(400);
+
+      expect(loadCategories).not.toHaveBeenCalled();
+    });
+  });
+
   describe('GET /products/:id', () => {
     it('returns the product', async () => {
       await request(app.getHttpServer())
@@ -260,6 +299,7 @@ describe('ProductsController', () => {
   it.each([
     ['post', '/products', add, input],
     ['get', '/products', load, undefined],
+    ['get', '/products/categories', loadCategories, undefined],
     ['get', '/products/1', loadOne, undefined],
     ['put', '/products/1', update, { price: 20 }],
     ['delete', '/products/1', remove, undefined],
@@ -289,6 +329,7 @@ describe('ProductsController', () => {
 describe('ProductsController access', () => {
   it.each([
     ['findAll', true, undefined],
+    ['findCategories', true, undefined],
     ['findOne', true, undefined],
     ['create', undefined, [Role.ADMIN]],
     ['update', undefined, [Role.ADMIN]],
