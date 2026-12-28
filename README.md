@@ -69,7 +69,7 @@ npm run db:migrate
 npm run start:dev
 ```
 
-A API responde em `http://localhost:3000`. O banco começa vazio: para cadastrar produtos, [crie um administrador](#primeiro-administrador).
+A API responde em `http://localhost:3000`. O banco começa vazio: use os [produtos de exemplo](#produtos-de-exemplo) ou [crie um administrador](#primeiro-administrador) para cadastrar os seus.
 
 ### Variáveis de ambiente
 
@@ -98,6 +98,18 @@ unset ADMIN_PASSWORD
 ```
 
 O `read` espera você digitar a senha, de no mínimo 12 caracteres, sem deixá-la no histórico do terminal. `ADMIN_NAME` é opcional. Se o e-mail já tiver conta, o comando falha sem alterar nada.
+
+### Produtos de exemplo
+
+Com o banco migrado, cadastre 47 produtos de marcas conhecidas, com fotos:
+
+```bash
+npm run db:seed
+```
+
+- Precisa de internet: as fotos são baixadas do [DummyJSON](https://dummyjson.com/) e não ficam no repositório.
+- Pode ser repetido: produtos com o mesmo nome são mantidos como estão. Se um download falhar, rode de novo para continuar.
+- Os preços são estimativas e os estoques são fictícios. Com `NODE_ENV=production`, o comando não roda.
 
 ### Tudo em containers
 
@@ -132,6 +144,7 @@ docker compose exec -e ADMIN_EMAIL=admin@exemplo.com -e ADMIN_PASSWORD api npm r
 | `npm run db:migrate`       | Cria e aplica migrações em desenvolvimento                 |
 | `npm run db:deploy`        | Aplica as migrações existentes, sem criar novas (produção) |
 | `npm run db:generate`      | Gera o Prisma Client                                       |
+| `npm run db:seed`          | Cadastra os produtos de exemplo                            |
 | `npm run db:studio`        | Abre o Prisma Studio                                       |
 
 ## Testes
@@ -161,7 +174,9 @@ src/
 │   └── health/     # Verificação de saúde da API
 ├── infra/          # Variáveis de ambiente e Prisma
 ├── shared/         # Decorators, erros, filtros, paginação, pipes e validações comuns
+├── seed/           # Produtos de exemplo
 ├── create-admin.ts # Comando que cria o administrador
+├── seed-database.ts # Comando que cadastra os produtos de exemplo
 └── main.ts         # Inicialização da API
 prisma/             # Schema e migrações
 test/               # Testes de integração
