@@ -44,6 +44,8 @@ describe('ZodValidationPipe', () => {
 
     expect(error).toBeInstanceOf(BadRequestException);
     expect((error as BadRequestException).getResponse()).toEqual({
+      statusCode: 400,
+      error: 'ValidationError',
       message: 'Validation failed',
       errors: [
         expect.stringMatching(/^name: /),
@@ -56,6 +58,8 @@ describe('ZodValidationPipe', () => {
     const error = captureError(() => sut.transform('not-an-object'));
 
     expect((error as BadRequestException).getResponse()).toEqual({
+      statusCode: 400,
+      error: 'ValidationError',
       message: 'Validation failed',
       errors: [expect.stringMatching(/^body: /)],
     });

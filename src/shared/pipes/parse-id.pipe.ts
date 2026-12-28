@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable, PipeTransform } from '@nestjs/common';
+import { Injectable, PipeTransform } from '@nestjs/common';
 import { MAX_INT4 } from '../constants/int4';
+import { ValidationException } from './validation-exception';
 
 @Injectable()
 export class ParseIdPipe implements PipeTransform<string, number> {
@@ -7,10 +8,7 @@ export class ParseIdPipe implements PipeTransform<string, number> {
     const id = /^[1-9]\d*$/.test(value) ? Number(value) : NaN;
 
     if (!Number.isSafeInteger(id) || id > MAX_INT4) {
-      throw new BadRequestException({
-        message: 'Validation failed',
-        errors: ['id: must be a positive integer'],
-      });
+      throw new ValidationException(['id: must be a positive integer']);
     }
 
     return id;
