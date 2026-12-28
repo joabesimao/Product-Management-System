@@ -29,6 +29,7 @@ const makeSut = () => {
       findUnique: jest.fn(),
       update: jest.fn(),
       delete: jest.fn(),
+      groupBy: jest.fn(),
     },
   };
   const sut = new PrismaProductRepository(prisma as unknown as PrismaService);
@@ -80,7 +81,7 @@ describe('PrismaProductRepository', () => {
       const where = {
         category: 'any_category',
         status: true,
-        searchText: { contains: 'acai' },
+        AND: [{ searchText: { contains: 'acai' } }],
       };
       expect(prisma.product.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where }),
@@ -109,7 +110,46 @@ describe('PrismaProductRepository', () => {
       await sut.loadAll({ page: 1, limit: 10, search: '50%_\\' });
 
       expect(prisma.product.count).toHaveBeenCalledWith({
-        where: { status: true, searchText: { contains: '50\\%\\_\\\\' } },
+        where: {
+          status: true,
+          AND: [{ searchText: { contains: '50\\%\\_\\\\' } }],
+        },
+      });
+    });
+
+    it('requires every word of the search', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([]);
+      prisma.product.count.mockResolvedValueOnce(0);
+
+      await sut.loadAll({ page: 1, limit: 10, search: '  Café   100% ' });
+
+      expect(prisma.product.count).toHaveBeenCalledWith({
+        where: {
+          status: true,
+          AND: [
+            { searchText: { contains: 'cafe' } },
+            { searchText: { contains: '100\\%' } },
+          ],
+        },
+      });
+    });
+
+    it.each([
+      [{ minPrice: 0 }, { price: { gte: 0 } }],
+      [{ maxPrice: 0 }, { price: { lte: 0 } }],
+      [{ minPrice: 5, maxPrice: 10 }, { price: { gte: 5, lte: 10 } }],
+      [{ inStock: true }, { stock: { gt: 0 } }],
+      [{ inStock: false }, {}],
+    ])('filters by %j', async (filters, expected) => {
+      const { sut, prisma } = makeSut();
+      prisma.product.findMany.mockResolvedValueOnce([]);
+      prisma.product.count.mockResolvedValueOnce(0);
+
+      await sut.loadAll({ page: 1, limit: 10, ...filters });
+
+      expect(prisma.product.count).toHaveBeenCalledWith({
+        where: { status: true, ...expected },
       });
     });
 
@@ -117,6 +157,7 @@ describe('PrismaProductRepository', () => {
       ['newest', [{ createdAt: 'desc' }, { id: 'desc' }]],
       ['price_asc', [{ price: 'asc' }, { id: 'asc' }]],
       ['price_desc', [{ price: 'desc' }, { id: 'desc' }]],
+      ['name_asc', [{ searchText: 'asc' }, { id: 'asc' }]],
     ] as const)('sorts by %s with id as tiebreaker', async (sort, orderBy) => {
       const { sut, prisma } = makeSut();
       prisma.product.findMany.mockResolvedValueOnce([]);
@@ -127,6 +168,33 @@ describe('PrismaProductRepository', () => {
       expect(prisma.product.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ orderBy }),
       );
+    });
+  });
+
+  describe('loadCategories', () => {
+    it('summarizes the filtered products by category', async () => {
+      const { sut, prisma } = makeSut();
+      prisma.product.groupBy.mockResolvedValueOnce([
+        {
+          category: 'any_category',
+          _count: 2,
+          _min: { price: new Prisma.Decimal('19.90') },
+        },
+      ]);
+
+      await expect(
+        sut.loadCategories({ search: 'Açaí', inStock: true }),
+      ).resolves.toEqual([{ name: 'any_category', total: 2, minPrice: 19.9 }]);
+      expect(prisma.product.groupBy).toHaveBeenCalledWith({
+        by: ['category'],
+        where: {
+          status: true,
+          AND: [{ searchText: { contains: 'acai' } }],
+          stock: { gt: 0 },
+        },
+        _count: true,
+        _min: { price: true },
+      });
     });
   });
 

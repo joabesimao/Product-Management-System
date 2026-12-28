@@ -34,6 +34,7 @@ const makeProductRepository = (): jest.Mocked<ProductRepository> => ({
   loadOne: jest.fn(),
   update: jest.fn(),
   delete: jest.fn(),
+  loadCategories: jest.fn(),
   loadAll: jest.fn().mockResolvedValue({ items: makeProductList(), total: 12 }),
 });
 

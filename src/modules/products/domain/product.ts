@@ -19,7 +19,12 @@ export interface Product {
   status: boolean;
 }
 
-export const PRODUCT_SORTS = ['newest', 'price_asc', 'price_desc'] as const;
+export const PRODUCT_SORTS = [
+  'newest',
+  'price_asc',
+  'price_desc',
+  'name_asc',
+] as const;
 
 export type ProductSort = (typeof PRODUCT_SORTS)[number];
 
@@ -27,10 +32,26 @@ export interface ProductVisibility {
   includeInactive?: boolean;
 }
 
-export interface ProductQuery extends Pagination, ProductVisibility {
+export interface ProductFilters {
   category?: string;
   search?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  inStock?: boolean;
+}
+
+export interface ProductQuery
+  extends Pagination, ProductVisibility, ProductFilters {
   sort?: ProductSort;
+}
+
+export interface CategoryQuery
+  extends ProductVisibility, Omit<ProductFilters, 'category'> {}
+
+export interface CategorySummary {
+  name: string;
+  total: number;
+  minPrice: number;
 }
 
 export interface ProductList {
