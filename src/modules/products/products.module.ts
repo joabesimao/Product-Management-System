@@ -3,6 +3,7 @@ import { PrismaModule } from '../../infra/nest/modules/prisma-module';
 import { DbAddProduct } from './application/db-add-product';
 import { DbDeleteProduct } from './application/db-delete-product';
 import { DbLoadAllProduct } from './application/db-load-all-product';
+import { DbLoadCategories } from './application/db-load-categories';
 import { DbLoadOneProduct } from './application/db-load-one-product';
 import { DbUpdateProduct } from './application/db-update-product';
 import { ProductRepository } from './domain/product.repository';
@@ -16,6 +17,7 @@ import { PrismaProductRepository } from './infra/prisma-product.repository';
   providers: [
     DbAddProduct,
     DbLoadAllProduct,
+    DbLoadCategories,
     DbLoadOneProduct,
     DbUpdateProduct,
     DbDeleteProduct,

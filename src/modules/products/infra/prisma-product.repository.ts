@@ -2,11 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, Product as ProductRecord } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import {
+  CategoryQuery,
+  CategorySummary,
   Product,
+  ProductFilters,
   ProductList,
   ProductModel,
   ProductQuery,
   ProductSort,
+  ProductVisibility,
 } from '../domain/product';
 import { ProductRepository } from '../domain/product.repository';
 import { normalizeSearchText } from './normalize-search-text';
@@ -27,19 +31,36 @@ const ORDER_BY: Record<ProductSort, Prisma.ProductOrderByWithRelationInput[]> =
     newest: [{ createdAt: 'desc' }, { id: 'desc' }],
     price_asc: [{ price: 'asc' }, { id: 'asc' }],
     price_desc: [{ price: 'desc' }, { id: 'desc' }],
+    name_asc: [{ searchText: 'asc' }, { id: 'asc' }],
   };
+
+const toSearchFilters = (search: string): Prisma.ProductWhereInput[] =>
+  normalizeSearchText(search)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => ({ searchText: { contains: escapeLike(word) } }));
 
 const buildWhere = ({
   category,
   search,
+  minPrice,
+  maxPrice,
+  inStock,
   includeInactive = false,
-}: ProductQuery): Prisma.ProductWhereInput => {
+}: ProductFilters & ProductVisibility): Prisma.ProductWhereInput => {
   const where: Prisma.ProductWhereInput = {
     category,
     status: includeInactive ? undefined : true,
   };
-  if (search) {
-    where.searchText = { contains: escapeLike(normalizeSearchText(search)) };
+  const searchFilters = search ? toSearchFilters(search) : [];
+  if (searchFilters.length) {
+    where.AND = searchFilters;
+  }
+  if (minPrice !== undefined || maxPrice !== undefined) {
+    where.price = { gte: minPrice, lte: maxPrice };
+  }
+  if (inStock) {
+    where.stock = { gt: 0 };
   }
   return where;
 };
@@ -75,6 +96,20 @@ export class PrismaProductRepository implements ProductRepository {
       this.prisma.product.count({ where }),
     ]);
     return { items: records.map(toProduct), total };
+  }
+
+  async loadCategories(query: CategoryQuery): Promise<CategorySummary[]> {
+    const groups = await this.prisma.product.groupBy({
+      by: ['category'],
+      where: buildWhere(query),
+      _count: true,
+      _min: { price: true },
+    });
+    return groups.map(({ category, _count, _min }) => ({
+      name: category,
+      total: _count,
+      minPrice: _min.price!.toNumber(),
+    }));
   }
 
   async loadOne(id: number): Promise<Product | null> {
