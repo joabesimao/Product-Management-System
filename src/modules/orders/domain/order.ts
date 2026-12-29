@@ -1,4 +1,8 @@
-import { EmptyCartError, UnavailableItemsError } from '../../../shared/errors';
+import {
+  EmptyCartError,
+  PendingOrderLimitError,
+  UnavailableItemsError,
+} from '../../../shared/errors';
 import type { Pagination } from '../../../shared/pagination/pagination';
 import { buildCart, PricedCart, PricedLine } from '../../cart/domain/cart';
 
@@ -22,6 +26,8 @@ export const STATUS_ORIGINS: Record<NextOrderStatus, OrderStatus[]> = {
 };
 
 export const CUSTOMER_CANCEL_ORIGINS: OrderStatus[] = [OrderStatus.PENDING];
+
+export const MAX_PENDING_ORDERS = 3;
 
 export interface OrderItem {
   productId: number | null;
@@ -59,6 +65,13 @@ export interface OrderList<T extends Order = Order> {
 }
 
 export type OrderPage<T extends Order = Order> = OrderList<T> & Pagination;
+
+// Unpaid orders hold stock, so each account can only keep a few of them.
+export const assertCanOrder = (pendingOrders: number): void => {
+  if (pendingOrders >= MAX_PENDING_ORDERS) {
+    throw new PendingOrderLimitError();
+  }
+};
 
 export const checkOut = (lines: PricedLine[]): PricedCart => {
   const cart = buildCart(lines);

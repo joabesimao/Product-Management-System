@@ -24,6 +24,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      ORDER_EXPIRATION_HOURS: ${ORDER_EXPIRATION_HOURS:-24}
       DATABASE_URL: postgresql://${POSTGRES_USER:-emarket}:${POSTGRES_PASSWORD:-emarket}@db:5432/${POSTGRES_DB:-emarket}?schema=public
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
     ports:
