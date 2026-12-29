@@ -83,6 +83,7 @@ model Order {
   updatedAt DateTime    @updatedAt
   account   Account     @relation(fields: [accountId], references: [id], onDelete: Restrict)
   items     OrderItem[]
+  payments  Payment[]
 
   @@index([accountId, id])
   @@index([status, id])
@@ -100,4 +101,32 @@ model OrderItem {
 
   @@index([orderId])
   @@index([productId])
+}
+
+enum PaymentMethod {
+  PIX
+  CARD
+  BOLETO
+}
+
+enum PaymentStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  CANCELLED
+  REFUNDED
+}
+
+model Payment {
+  id        Int           @id @default(autoincrement())
+  orderId   Int
+  method    PaymentMethod
+  status    PaymentStatus @default(PENDING)
+  amount    Decimal       @db.Decimal(15, 2)
+  code      String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  order     Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, id])
 }

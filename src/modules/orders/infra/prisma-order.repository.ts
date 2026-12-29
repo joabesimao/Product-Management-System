@@ -17,9 +17,12 @@ import {
   STATUS_ORIGINS,
 } from '../domain/order';
 import { OrderRepository } from '../domain/order.repository';
+import { PaymentStatus } from '../domain/payment';
+import { toPayment } from './to-payment';
 
 const WITH_ITEMS = {
   items: { orderBy: { id: 'asc' } },
+  payments: { orderBy: { id: 'desc' }, take: 1 },
 } satisfies Prisma.OrderInclude;
 const WITH_CUSTOMER = {
   ...WITH_ITEMS,
@@ -40,6 +43,7 @@ const toOrder = ({
   status,
   items,
   total,
+  payments,
   createdAt,
 }: OrderRecord): Order => ({
   id,
@@ -52,6 +56,7 @@ const toOrder = ({
     subtotal: price.mul(quantity).toNumber(),
   })),
   total: total.toNumber(),
+  payment: payments[0] ? toPayment(payments[0]) : null,
   createdAt,
 });
 
@@ -124,6 +129,26 @@ const returnStock = async (tx: Prisma.TransactionClient, orderId: number) => {
     await tx.product.updateMany({
       where: { id: productId },
       data: { stock: { increment: quantity } },
+    });
+  }
+};
+
+// A finished order accepts no more payments, and a cancelled one gives back
+// what was paid.
+const closePayments = async (
+  tx: Prisma.TransactionClient,
+  orderId: number,
+  status: NextOrderStatus,
+) => {
+  if (status !== OrderStatus.PAID && status !== OrderStatus.CANCELLED) return;
+  await tx.payment.updateMany({
+    where: { orderId, status: PaymentStatus.PENDING },
+    data: { status: PaymentStatus.CANCELLED },
+  });
+  if (status === OrderStatus.CANCELLED) {
+    await tx.payment.updateMany({
+      where: { orderId, status: PaymentStatus.APPROVED },
+      data: { status: PaymentStatus.REFUNDED },
     });
   }
 };
@@ -289,6 +314,7 @@ export class PrismaOrderRepository implements OrderRepository {
         if (!order) return false;
         throw new InvalidOrderStatusError(order.status, status);
       }
+      await closePayments(tx, where.id, status);
       if (status === OrderStatus.CANCELLED) {
         await returnStock(tx, where.id);
       }
