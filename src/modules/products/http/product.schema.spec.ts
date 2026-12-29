@@ -214,6 +214,16 @@ describe('updateProductSchema', () => {
     expect(updateProductSchema.safeParse({ foo: 1 }).success).toBe(false);
   });
 
+  it('accepts the expected stock only together with the stock', () => {
+    const accepts = (input: object) =>
+      updateProductSchema.safeParse(input).success;
+
+    expect(accepts({ stock: 5, expectedStock: 3 })).toBe(true);
+    expect(accepts({ expectedStock: 3 })).toBe(false);
+    expect(accepts({ name: 'Coffee', expectedStock: 3 })).toBe(false);
+    expect(accepts({ stock: 5, expectedStock: -1 })).toBe(false);
+  });
+
   it('rejects null values', () => {
     expect(updateProductSchema.safeParse({ name: null }).success).toBe(false);
   });

@@ -79,9 +79,10 @@ export class ProductsController {
   @Put(':id')
   update(
     @Param('id', ParseIdPipe) id: number,
-    @Body(new ZodValidationPipe(updateProductSchema)) body: UpdateProductInput,
+    @Body(new ZodValidationPipe(updateProductSchema))
+    { expectedStock, ...info }: UpdateProductInput,
   ): Promise<Product> {
-    return this.updateProduct.update(id, body);
+    return this.updateProduct.update(id, info, expectedStock);
   }
 
   @Roles([Role.ADMIN])

@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
+import { StockChangedError } from '../../../shared/errors';
 import { PrismaProductRepository } from './prisma-product.repository';
 
 const product = {
@@ -36,16 +37,14 @@ const include = {
   },
 };
 
-const recordNotFound = () =>
-  new Prisma.PrismaClientKnownRequestError('Record not found', {
-    code: 'P2025',
-    clientVersion: 'test',
-  });
-
 const makeSut = () => {
   const tx = {
     $queryRaw: jest.fn(),
-    product: { delete: jest.fn() },
+    product: {
+      delete: jest.fn(),
+      updateMany: jest.fn(),
+      findUnique: jest.fn(),
+    },
     productImage: { findMany: jest.fn() },
   };
   const prisma = {
@@ -55,7 +54,6 @@ const makeSut = () => {
       findMany: jest.fn(),
       count: jest.fn(),
       findUnique: jest.fn(),
-      update: jest.fn(),
       groupBy: jest.fn(),
     },
   };
@@ -255,29 +253,37 @@ describe('PrismaProductRepository', () => {
 
   describe('update', () => {
     it('returns the updated product', async () => {
-      const { sut, prisma } = makeSut();
-      prisma.product.update.mockResolvedValueOnce(record);
+      const { sut, tx } = makeSut();
+      tx.product.updateMany.mockResolvedValueOnce({ count: 1 });
+      tx.product.findUnique.mockResolvedValueOnce(record);
 
-      await expect(sut.update(1, { stock: 10 })).resolves.toEqual(loaded);
-      expect(prisma.product.update).toHaveBeenCalledWith({
-        where: { id: 1 },
+      await expect(sut.update(1, { stock: 10 }, 4)).resolves.toEqual(loaded);
+      expect(tx.product.updateMany).toHaveBeenCalledWith({
+        where: { id: 1, stock: 4 },
         data: { stock: 10 },
+      });
+      expect(tx.product.findUnique).toHaveBeenCalledWith({
+        where: { id: 1 },
         include,
       });
     });
 
-    it('returns null when the product does not exist', async () => {
-      const { sut, prisma } = makeSut();
-      prisma.product.update.mockRejectedValueOnce(recordNotFound());
+    it('rejects the change when the stock is not the expected one', async () => {
+      const { sut, tx } = makeSut();
+      tx.product.updateMany.mockResolvedValueOnce({ count: 0 });
+      tx.product.findUnique.mockResolvedValueOnce(record);
 
-      await expect(sut.update(1, { stock: 10 })).resolves.toBeNull();
+      await expect(sut.update(1, { stock: 10 }, 4)).rejects.toThrow(
+        StockChangedError,
+      );
     });
 
-    it('rethrows other errors', async () => {
-      const { sut, prisma } = makeSut();
-      prisma.product.update.mockRejectedValueOnce(new Error('db down'));
+    it('returns null when the product does not exist', async () => {
+      const { sut, tx } = makeSut();
+      tx.product.updateMany.mockResolvedValueOnce({ count: 0 });
+      tx.product.findUnique.mockResolvedValueOnce(null);
 
-      await expect(sut.update(1, { stock: 10 })).rejects.toThrow('db down');
+      await expect(sut.update(1, { stock: 10 }, 4)).resolves.toBeNull();
     });
   });
 
