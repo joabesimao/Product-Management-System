@@ -4,7 +4,7 @@ import { OrdersModule } from './orders.module';
 import { OrderRepository } from './domain/order.repository';
 import { AdminOrdersController } from './http/admin-orders.controller';
 import { OrdersController } from './http/orders.controller';
-import { OrderExpirationJob } from './infra/order-expiration.job';
+import { OrderExpirationJob } from './jobs/order-expiration.job';
 import { PrismaOrderRepository } from './infra/prisma-order.repository';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class ConfigService {} }));

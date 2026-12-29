@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import { toProductImage } from '../../products/domain/product-image';
-import { STORED_IMAGES } from '../../products/infra/prisma-product-image.args';
+import { STORED_IMAGES } from '../../../infra/db/prisma/stored-images';
 import { CartLine } from '../domain/cart';
 import { CartRepository } from '../domain/cart.repository';
 

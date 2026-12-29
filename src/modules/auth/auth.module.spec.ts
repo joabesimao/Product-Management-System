@@ -16,8 +16,10 @@ import { Roles } from '../../shared/decorators/roles.decorator';
 import { AuthModule } from './auth.module';
 import { AccountRepository } from './domain/account.repository';
 import { PasswordHasher } from './domain/password-hasher';
+import { TokenSigner } from './domain/token-signer';
 import { AuthController } from './http/auth.controller';
 import { BcryptPasswordHasher } from './infra/bcrypt-password-hasher';
+import { JwtTokenSigner } from './infra/jwt-token-signer';
 import { PrismaAccountRepository } from './infra/prisma-account.repository';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class ConfigService {} }));
@@ -73,6 +75,7 @@ describe('AuthModule', () => {
       PrismaAccountRepository,
     );
     expect(moduleRef.get(PasswordHasher)).toBeInstanceOf(BcryptPasswordHasher);
+    expect(moduleRef.get(TokenSigner)).toBeInstanceOf(JwtTokenSigner);
   });
 
   it('requires a token in every module of the application', async () => {
