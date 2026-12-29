@@ -15,6 +15,7 @@ import {
   InvalidOrderStatusError,
   NotFoundError,
   PendingOrderLimitError,
+  StockChangedError,
   UnauthorizedError,
   UnavailableItemsError,
 } from '../errors';
@@ -25,6 +26,7 @@ const statusByError: Array<[DomainErrorClass, HttpStatus]> = [
   [NotFoundError, HttpStatus.NOT_FOUND],
   [EmailInUseError, HttpStatus.CONFLICT],
   [InsufficientStockError, HttpStatus.CONFLICT],
+  [StockChangedError, HttpStatus.CONFLICT],
   [EmptyCartError, HttpStatus.CONFLICT],
   [UnavailableItemsError, HttpStatus.CONFLICT],
   [PendingOrderLimitError, HttpStatus.CONFLICT],

@@ -50,6 +50,12 @@ export const createProductSchema = z.object({
 
 export const updateProductSchema = createProductSchema
   .partial()
+  .extend({ expectedStock: createProductSchema.shape.stock.optional() })
+  .refine(
+    ({ expectedStock, stock }) =>
+      expectedStock === undefined || stock !== undefined,
+    { path: ['expectedStock'], error: 'must be sent together with stock' },
+  )
   .refine((data) => Object.keys(data).length > 0, {
     error: 'At least one field must be provided',
   });

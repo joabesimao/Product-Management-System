@@ -43,17 +43,21 @@ describe('DbUpdateProduct Usecase', () => {
   test('Should call ProductRepository with correct values', async () => {
     const { sut, productRepositoryStub } = makeSut();
     const updateSpy = jest.spyOn(productRepositoryStub, 'update');
-    await sut.update(id, makeOneProduct());
-    expect(updateSpy).toHaveBeenCalledWith(7, {
-      id: 1,
-      name: 'any_name',
-      description: 'any_description',
-      price: 1,
-      stock: 10,
-      category: 'any_category',
-      status: true,
-      images: [],
-    });
+    await sut.update(id, makeOneProduct(), 9);
+    expect(updateSpy).toHaveBeenCalledWith(
+      7,
+      {
+        id: 1,
+        name: 'any_name',
+        description: 'any_description',
+        price: 1,
+        stock: 10,
+        category: 'any_category',
+        status: true,
+        images: [],
+      },
+      9,
+    );
   });
 
   test('Should update one product on success', async () => {
@@ -81,7 +85,11 @@ describe('DbUpdateProduct Usecase', () => {
 
     await sut.update(id, { name: 'other_name' });
 
-    expect(updateSpy).toHaveBeenCalledWith(id, { name: 'other_name' });
+    expect(updateSpy).toHaveBeenCalledWith(
+      id,
+      { name: 'other_name' },
+      undefined,
+    );
   });
 
   test('Should throw NotFoundError if the product does not exist', async () => {

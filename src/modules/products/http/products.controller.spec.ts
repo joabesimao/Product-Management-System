@@ -12,7 +12,11 @@ import { DbUpdateProduct } from '../application/db-update-product';
 import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { Roles } from '../../../shared/decorators/roles.decorator';
-import { InvalidPriceError, NotFoundError } from '../../../shared/errors';
+import {
+  InvalidPriceError,
+  NotFoundError,
+  StockChangedError,
+} from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
 import { ProductsController } from './products.controller';
 
@@ -244,7 +248,22 @@ describe('ProductsController', () => {
         .send({ price: 20, id: 99 })
         .expect(200, product);
 
-      expect(update).toHaveBeenCalledWith(1, { price: 20 });
+      expect(update).toHaveBeenCalledWith(1, { price: 20 }, undefined);
+    });
+
+    it('responds 409 when the stock is not the expected one', async () => {
+      update.mockRejectedValue(new StockChangedError());
+
+      await request(app.getHttpServer())
+        .put('/products/1')
+        .send({ stock: 15, expectedStock: 10 })
+        .expect(409, {
+          statusCode: 409,
+          error: 'StockChangedError',
+          message: 'The stock changed since it was read',
+        });
+
+      expect(update).toHaveBeenCalledWith(1, { stock: 15 }, 10);
     });
 
     it('rejects an empty body', async () => {
