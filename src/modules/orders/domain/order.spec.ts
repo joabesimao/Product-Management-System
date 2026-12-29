@@ -1,5 +1,9 @@
-import { EmptyCartError, UnavailableItemsError } from '../../../shared/errors';
-import { checkOut } from './order';
+import {
+  EmptyCartError,
+  PendingOrderLimitError,
+  UnavailableItemsError,
+} from '../../../shared/errors';
+import { assertCanOrder, checkOut, MAX_PENDING_ORDERS } from './order';
 
 const line = {
   productId: 1,
@@ -10,6 +14,18 @@ const line = {
   quantity: 3,
   image: null,
 };
+
+describe('assertCanOrder', () => {
+  it('accepts an account below the limit', () => {
+    expect(() => assertCanOrder(MAX_PENDING_ORDERS - 1)).not.toThrow();
+  });
+
+  it('rejects an account at the limit', () => {
+    expect(() => assertCanOrder(MAX_PENDING_ORDERS)).toThrow(
+      PendingOrderLimitError,
+    );
+  });
+});
 
 describe('checkOut', () => {
   it('returns the items and the total when everything is available', () => {

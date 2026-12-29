@@ -26,4 +26,10 @@ export abstract class OrderRepository {
     id: number,
     status: NextOrderStatus,
   ): Promise<CustomerOrder | null>;
+  abstract loadPendingIds(
+    createdBefore: Date,
+    afterId: number,
+    limit: number,
+  ): Promise<number[]>;
+  abstract expire(id: number): Promise<boolean>;
 }

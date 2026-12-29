@@ -14,6 +14,26 @@ describe('validateEnv', () => {
     expect(validateEnv(env).IMAGES_DIR).toBe('./uploads');
   });
 
+  it('expires unpaid orders after 24 hours by default', () => {
+    expect(validateEnv(env).ORDER_EXPIRATION_HOURS).toBe(24);
+  });
+
+  it('reads a fraction of an hour', () => {
+    expect(
+      validateEnv({ ...env, ORDER_EXPIRATION_HOURS: '0.5' })
+        .ORDER_EXPIRATION_HOURS,
+    ).toBe(0.5);
+  });
+
+  it.each(['0', '-1', '', '8761', 'never'])(
+    'rejects %j as ORDER_EXPIRATION_HOURS',
+    (value) => {
+      expect(() =>
+        validateEnv({ ...env, ORDER_EXPIRATION_HOURS: value }),
+      ).toThrow('ORDER_EXPIRATION_HOURS');
+    },
+  );
+
   it('reads the number of proxies', () => {
     expect(validateEnv({ ...env, TRUST_PROXY: '2' }).TRUST_PROXY).toBe(2);
   });
