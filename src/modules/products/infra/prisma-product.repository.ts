@@ -17,7 +17,7 @@ import {
 import { toProductImage } from '../domain/product-image';
 import { ProductRepository } from '../domain/product.repository';
 import { normalizeSearchText } from './normalize-search-text';
-import { STORED_IMAGES } from './prisma-product-image.args';
+import { STORED_IMAGES } from '../../../infra/db/prisma/stored-images';
 
 const INCLUDE_IMAGES = {
   images: STORED_IMAGES,

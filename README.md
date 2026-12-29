@@ -184,16 +184,27 @@ prisma/             # Schema e migrações
 test/               # Testes de integração
 ```
 
-Cada módulo tem quatro camadas, exceto `health`, que só tem `http`:
+Cada módulo tem até cinco camadas:
 
-| Camada        | Responsabilidade                                    |
-| ------------- | --------------------------------------------------- |
-| `domain`      | Modelos, regras e contratos dos repositórios        |
-| `application` | Casos de uso, que dependem dos contratos do domínio |
-| `http`        | Controllers e schemas de validação                  |
-| `infra`       | Implementações dos contratos, com Prisma e bcrypt   |
+| Camada        | Responsabilidade                                              |
+| ------------- | ------------------------------------------------------------- |
+| `domain`      | Modelos, regras e contratos com o mundo externo               |
+| `application` | Casos de uso, que dependem dos contratos do domínio           |
+| `http`        | Controllers e schemas de validação                            |
+| `jobs`        | Tarefas periódicas, que chamam os casos de uso                |
+| `infra`       | Implementações dos contratos, com Prisma, bcrypt, JWT e sharp |
 
 Os contratos são classes abstratas, que servem ao mesmo tempo de tipo e de token de injeção do Nest. Assim, os casos de uso não conhecem o Prisma e são testados sem banco.
+
+O lint recusa importações na direção errada:
+
+- `domain` não depende de outra camada nem de bibliotecas.
+- `application` depende só de `domain`.
+- `http` e `jobs` dependem de `application` e `domain`, nunca da `infra` de um módulo.
+- `infra` depende de `domain`. A `infra` de um módulo é privada: o que dois módulos usam fica em `src/infra`.
+- `shared` e `src/infra` não dependem dos módulos.
+
+Os arquivos `*.module.ts` ligam os contratos às implementações, por isso ficam fora dessas regras.
 
 ## Decisões técnicas
 

@@ -7,7 +7,7 @@ import { InvalidImageOrderError } from '../../../shared/errors/invalid-image-ord
 import { NotFoundError } from '../../../shared/errors/not-found-error';
 import { MAX_PRODUCT_IMAGES, StoredImage } from '../domain/product-image';
 import { ProductImageRepository } from '../domain/product-image.repository';
-import { STORED_IMAGES } from './prisma-product-image.args';
+import { STORED_IMAGES } from '../../../infra/db/prisma/stored-images';
 
 const isRecordNotFound = (error: unknown): boolean =>
   error instanceof Prisma.PrismaClientKnownRequestError &&

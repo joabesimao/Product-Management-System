@@ -1,4 +1,3 @@
-import { JwtService } from '@nestjs/jwt';
 import { Role } from '../../../shared/constants/role';
 import { UnauthorizedError } from '../../../shared/errors';
 import { DbAuthentication } from './db-authentication';
@@ -21,25 +20,22 @@ const makeSut = () => {
     hash: jest.fn(),
     compare: jest.fn().mockResolvedValue(true),
   };
-  const jwtService = new JwtService({ secret: 'any_secret' });
+  const tokenSigner = { sign: jest.fn().mockReturnValue('any_token') };
   const sut = new DbAuthentication(
     accountRepository,
     passwordHasher,
-    jwtService,
+    tokenSigner,
   );
-  return { sut, accountRepository, passwordHasher, jwtService };
+  return { sut, accountRepository, passwordHasher, tokenSigner };
 };
 
 describe('DbAuthentication', () => {
-  it('returns a token signed with the account id and role', async () => {
-    const { sut, accountRepository, passwordHasher, jwtService } = makeSut();
+  it('returns a token signed for the account', async () => {
+    const { sut, accountRepository, passwordHasher, tokenSigner } = makeSut();
 
-    const token = await sut.auth(credentials);
+    await expect(sut.auth(credentials)).resolves.toBe('any_token');
 
-    expect(jwtService.verify<object>(token)).toMatchObject({
-      sub: 1,
-      role: Role.ADMIN,
-    });
+    expect(tokenSigner.sign).toHaveBeenCalledWith(account);
     expect(accountRepository.loadByEmail).toHaveBeenCalledWith(
       credentials.email,
     );
@@ -79,8 +75,8 @@ describe('DbAuthentication', () => {
   });
 
   it('throws when the token cannot be signed', async () => {
-    const { sut, jwtService } = makeSut();
-    jest.spyOn(jwtService, 'sign').mockImplementationOnce(() => {
+    const { sut, tokenSigner } = makeSut();
+    tokenSigner.sign.mockImplementationOnce(() => {
       throw new Error('sign failed');
     });
 
