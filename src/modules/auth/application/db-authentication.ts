@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedError } from '../../../shared/errors';
 import { AccountModel } from '../domain/account';
 import { AccountRepository } from '../domain/account.repository';
 import { PasswordHasher } from '../domain/password-hasher';
+import { TokenSigner } from '../domain/token-signer';
 
 export type Credentials = Pick<AccountModel, 'email' | 'password'>;
 
@@ -12,7 +12,7 @@ export class DbAuthentication {
   constructor(
     private readonly accountRepository: AccountRepository,
     private readonly passwordHasher: PasswordHasher,
-    private readonly jwtService: JwtService,
+    private readonly tokenSigner: TokenSigner,
   ) {}
 
   async auth({ email, password }: Credentials): Promise<string> {
@@ -25,6 +25,6 @@ export class DbAuthentication {
 
     if (!account || !isValid) throw new UnauthorizedError();
 
-    return this.jwtService.sign({ sub: account.id, role: account.role });
+    return this.tokenSigner.sign(account);
   }
 }
