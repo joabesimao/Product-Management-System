@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-emarket}
       POSTGRES_DB: ${POSTGRES_DB:-emarket}
     ports:
-      - '${POSTGRES_PORT:-5433}:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -24,6 +24,7 @@ services:
       NODE_ENV: production
       PORT: 3000
       TRUST_PROXY: ${TRUST_PROXY:-0}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
       ORDER_EXPIRATION_HOURS: ${ORDER_EXPIRATION_HOURS:-24}
       DATABASE_URL: postgresql://${POSTGRES_USER:-emarket}:${POSTGRES_PASSWORD:-emarket}@db:5432/${POSTGRES_DB:-emarket}?schema=public
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}

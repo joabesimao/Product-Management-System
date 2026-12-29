@@ -26,6 +26,7 @@ describe('parseAdminEnv', () => {
     ['ADMIN_EMAIL', 'invalid'],
     ['ADMIN_PASSWORD', undefined],
     ['ADMIN_PASSWORD', 'short'],
+    ['ADMIN_PASSWORD', 'a'.repeat(73)],
   ])('rejects %s as %s', (key, value) => {
     expect(() => parseAdminEnv({ ...env, [key]: value })).toThrow(key);
   });
