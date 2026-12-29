@@ -198,6 +198,7 @@ Os contratos são classes abstratas, que servem ao mesmo tempo de tipo e de toke
 ## Decisões técnicas
 
 - **Estoque sem venda dupla.** O pedido é criado em uma transação que trava os produtos do carrinho antes de conferir o estoque. A trava segue sempre a ordem de `id`, o que evita que duas compras travem uma à outra (deadlock).
+- **Estoque nunca negativo.** Além das travas, uma restrição `CHECK` no banco recusa qualquer gravação abaixo de zero.
 - **Pedido como registro histórico.** Cada item guarda uma cópia do nome e do preço da compra. Alterar ou excluir o produto não muda pedidos antigos.
 - **Status mudam de forma condicional.** A atualização só vale se o pedido ainda estiver no status esperado. Em um pagamento e um cancelamento simultâneos, só um vence, e o estoque volta uma única vez.
 - **Preço em `Decimal(10,2)`.** O banco guarda o valor exato, e as somas do carrinho são feitas em centavos, sem erro de arredondamento.
@@ -236,17 +237,17 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 }
 ```
 
-| Código | Quando acontece                                                                                                                                |
-| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | Dados inválidos                                                                                                                                |
-| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados                                                                                   |
-| `403`  | A conta não tem o papel exigido                                                                                                                |
-| `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                                                      |
-| `409`  | E-mail em uso, estoque insuficiente, carrinho vazio, status incompatível, limite de fotos, ordem de fotos inválida ou pedidos não pagos demais |
-| `413`  | Arquivo acima de 5 MB                                                                                                                          |
-| `429`  | Requisições demais, ou tentativas demais no login ou no cadastro                                                                               |
-| `500`  | Erro inesperado; o detalhe fica só no log da API                                                                                               |
-| `503`  | Banco indisponível, só em `/health`                                                                                                            |
+| Código | Quando acontece                                                                                                                                                               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Dados inválidos                                                                                                                                                               |
+| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados                                                                                                                  |
+| `403`  | A conta não tem o papel exigido                                                                                                                                               |
+| `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                                                                                     |
+| `409`  | E-mail em uso, estoque insuficiente ou alterado por outra operação, carrinho vazio, status incompatível, limite de fotos, ordem de fotos inválida ou pedidos não pagos demais |
+| `413`  | Arquivo acima de 5 MB                                                                                                                                                         |
+| `429`  | Requisições demais, ou tentativas demais no login ou no cadastro                                                                                                              |
+| `500`  | Erro inesperado; o detalhe fica só no log da API                                                                                                                              |
+| `503`  | Banco indisponível, só em `/health`                                                                                                                                           |
 
 ### Saúde
 
@@ -314,6 +315,8 @@ O `POST` exige todos os campos. O `PUT` aceita só os que vão mudar, com pelo m
 | `stock`       | Inteiro de 0 a 2147483647                                                 |
 | `category`    | Texto com no mínimo 3 caracteres                                          |
 | `status`      | `true` (ativo) ou `false` (inativo)                                       |
+
+No `PUT`, envie junto com `stock` o campo opcional `expectedStock`, com o estoque que você leu. Se ele mudou desde então, por uma venda ou um cancelamento, a API responde `409` (`StockChangedError`) e não altera nada. Sem `expectedStock`, o novo valor substitui o atual, e uma venda feita nesse intervalo se perde da conta.
 
 O `DELETE` responde `204`, sem corpo; se o produto não existir, responde `404`. As fotos do produto são apagadas junto.
 
@@ -550,6 +553,7 @@ curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
 - **Encerramento:** ao receber `SIGTERM`, a API para de aceitar conexões, termina as requisições em andamento e só então desconecta do banco. Dê a ela tempo para isso antes de forçar a parada; o Docker espera 10 segundos por padrão.
 - **Pedidos não pagos:** na primeira execução desta versão, os pedidos `PENDING` mais antigos que `ORDER_EXPIRATION_HOURS` são cancelados. Marque antes como `PAID` os que já foram pagos.
 - **Migrações:** a imagem Docker aplica as migrações pendentes ao iniciar. Fora do Docker, rode `npm run db:deploy` antes de subir a nova versão.
+- **Estoque negativo:** a migração `add_product_stock_check` falha se já houver um produto com estoque abaixo de zero. Confira antes com `SELECT "id", "stock" FROM "Product" WHERE "stock" < 0`.
 - **Banco com dados de versões antigas:** a migração `product_price_decimal` arredonda os preços existentes para 2 casas. Faça backup e confira os preços antes de aplicá-la.
 - **`JWT_SECRET`:** use um valor próprio para cada ambiente. Trocá-lo invalida todos os tokens emitidos.
 
