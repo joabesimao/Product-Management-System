@@ -3,6 +3,7 @@ import {
   DomainError,
   EmailInUseError,
   EmptyCartError,
+  StockChangedError,
   PendingOrderLimitError,
   InsufficientStockError,
   InvalidOrderStatusError,
@@ -71,6 +72,7 @@ describe('DomainExceptionFilter', () => {
 
   it.each([
     new EmptyCartError(),
+    new StockChangedError(),
     new PendingOrderLimitError(),
     new UnavailableItemsError(),
     new InvalidOrderStatusError('PENDING', 'SHIPPED'),

@@ -9,5 +9,6 @@ export * from './invalid-order-status-error';
 export * from './invalid-price-error';
 export * from './not-found-error';
 export * from './pending-order-limit-error';
+export * from './stock-changed-error';
 export * from './unauthorized-error';
 export * from './unavailable-items-error';

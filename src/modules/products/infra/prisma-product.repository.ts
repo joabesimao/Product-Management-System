@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import { TRANSACTION_OPTIONS } from '../../../infra/db/prisma/transaction-options';
+import { StockChangedError } from '../../../shared/errors';
 import {
   CategoryQuery,
   CategorySummary,
@@ -17,10 +18,6 @@ import { toProductImage } from '../domain/product-image';
 import { ProductRepository } from '../domain/product.repository';
 import { normalizeSearchText } from './normalize-search-text';
 import { STORED_IMAGES } from './prisma-product-image.args';
-
-const isRecordNotFound = (error: unknown): boolean =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2025';
 
 const INCLUDE_IMAGES = {
   images: STORED_IMAGES,
@@ -134,21 +131,26 @@ export class PrismaProductRepository implements ProductRepository {
     return record && toProduct(record);
   }
 
-  async update(
+  update(
     id: number,
     info: Partial<ProductModel>,
+    expectedStock?: number,
   ): Promise<Product | null> {
-    try {
-      const record = await this.prisma.product.update({
-        where: { id },
+    return this.prisma.$transaction(async (tx) => {
+      // The stock is compared by the same statement that writes it, so a sale
+      // made in the meantime is never overwritten.
+      const { count } = await tx.product.updateMany({
+        where: { id, stock: expectedStock },
         data: info,
+      });
+      const record = await tx.product.findUnique({
+        where: { id },
         include: INCLUDE_IMAGES,
       });
+      if (!record) return null;
+      if (!count) throw new StockChangedError();
       return toProduct(record);
-    } catch (error) {
-      if (isRecordNotFound(error)) return null;
-      throw error;
-    }
+    }, TRANSACTION_OPTIONS);
   }
 
   delete(id: number): Promise<string[] | null> {

@@ -2,9 +2,11 @@ import { PrismaService } from '../src/infra/db/prisma/prisma-service';
 import { PrismaCartRepository } from '../src/modules/cart/infra/prisma-cart.repository';
 import { OrderStatus } from '../src/modules/orders/domain/order';
 import { PrismaOrderRepository } from '../src/modules/orders/infra/prisma-order.repository';
+import { PrismaProductRepository } from '../src/modules/products/infra/prisma-product.repository';
 import {
   EmptyCartError,
   InvalidOrderStatusError,
+  StockChangedError,
   UnavailableItemsError,
 } from '../src/shared/errors';
 import { lockOrder, lockProduct, runQueuedBehind } from './lock-queue';
@@ -16,6 +18,7 @@ const prisma = new PrismaService();
 const control = new PrismaService();
 const carts = new PrismaCartRepository(prisma);
 const orders = new PrismaOrderRepository(prisma);
+const products = new PrismaProductRepository(prisma);
 
 const createAccounts = (count: number) =>
   prisma.account.createManyAndReturn({
@@ -72,6 +75,48 @@ const expectSingleWinner = (
 };
 
 describe('Orders under concurrency', () => {
+  describe('stock edits', () => {
+    test('Should reject an edit based on the stock before a sale', async () => {
+      const account = await createAccount();
+      const product = await createProduct(10);
+      await carts.setItem(account.id, product.id, 3);
+
+      const results = await runQueuedBehind(control, lockProduct(product.id), [
+        () => orders.createFromCart(account.id),
+        () => products.update(product.id, { stock: 15 }, 10),
+      ]);
+
+      expect(errorsOf(results)).toEqual([expect.any(StockChangedError)]);
+      expect(await stockOf(product.id)).toBe(7);
+    });
+
+    test('Should sell from the new stock when the edit comes first', async () => {
+      const account = await createAccount();
+      const product = await createProduct(10);
+      await carts.setItem(account.id, product.id, 3);
+
+      const results = await runQueuedBehind(control, lockProduct(product.id), [
+        () => products.update(product.id, { stock: 15 }, 10),
+        () => orders.createFromCart(account.id),
+      ]);
+
+      expect(errorsOf(results)).toEqual([]);
+      expect(await stockOf(product.id)).toBe(12);
+    });
+
+    test('Should never store a negative stock', async () => {
+      const product = await createProduct(1);
+
+      await expect(
+        prisma.product.update({
+          where: { id: product.id },
+          data: { stock: { decrement: 2 } },
+        }),
+      ).rejects.toThrow('Product_stock_check');
+      expect(await stockOf(product.id)).toBe(1);
+    });
+  });
+
   beforeAll(async () => {
     await Promise.all([prisma.$connect(), control.$connect()]);
   });
