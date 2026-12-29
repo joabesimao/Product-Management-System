@@ -75,14 +75,15 @@ A API responde em `http://localhost:3000`. O banco começa vazio: use os [produt
 
 A API confere as variáveis ao iniciar e não sobe se alguma for inválida.
 
-| Variável       | Obrigatória | Padrão        | Descrição                                                      |
-| -------------- | ----------- | ------------- | -------------------------------------------------------------- |
-| `DATABASE_URL` | Sim         |               | Conexão com o PostgreSQL                                       |
-| `JWT_SECRET`   | Sim         |               | Chave que assina os tokens, com no mínimo 32 caracteres        |
-| `NODE_ENV`     | Não         | `development` | `development`, `test` ou `production`                          |
-| `PORT`         | Não         | `3000`        | Porta da API                                                   |
-| `TRUST_PROXY`  | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção) |
-| `IMAGES_DIR`   | Não         | `./uploads`   | Pasta das fotos, criada ao iniciar; veja [Fotos](#fotos)       |
+| Variável                 | Obrigatória | Padrão        | Descrição                                                              |
+| ------------------------ | ----------- | ------------- | ---------------------------------------------------------------------- |
+| `DATABASE_URL`           | Sim         |               | Conexão com o PostgreSQL                                               |
+| `JWT_SECRET`             | Sim         |               | Chave que assina os tokens, com no mínimo 32 caracteres                |
+| `NODE_ENV`               | Não         | `development` | `development`, `test` ou `production`                                  |
+| `PORT`                   | Não         | `3000`        | Porta da API                                                           |
+| `TRUST_PROXY`            | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção)         |
+| `IMAGES_DIR`             | Não         | `./uploads`   | Pasta das fotos, criada ao iniciar; veja [Fotos](#fotos)               |
+| `ORDER_EXPIRATION_HOURS` | Não         | `24`          | Horas até um pedido não pago ser cancelado; aceita frações, como `0.5` |
 
 As variáveis `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `POSTGRES_PORT` configuram só o banco do Docker Compose. Ele usa a porta `5433` para não conflitar com outro Postgres na `5432`. Se mudar alguma, ajuste também a `DATABASE_URL`.
 
@@ -234,17 +235,17 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 }
 ```
 
-| Código | Quando acontece                                                                                                      |
-| ------ | -------------------------------------------------------------------------------------------------------------------- |
-| `400`  | Dados inválidos                                                                                                      |
-| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados                                                         |
-| `403`  | A conta não tem o papel exigido                                                                                      |
-| `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                            |
-| `409`  | E-mail em uso, estoque insuficiente, carrinho vazio, status incompatível, limite de fotos ou ordem de fotos inválida |
-| `413`  | Arquivo acima de 5 MB                                                                                                |
-| `429`  | Tentativas demais no login ou no cadastro                                                                            |
-| `500`  | Erro inesperado; o detalhe fica só no log da API                                                                     |
-| `503`  | Banco indisponível, só em `/health`                                                                                  |
+| Código | Quando acontece                                                                                                                                |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | Dados inválidos                                                                                                                                |
+| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados                                                                                   |
+| `403`  | A conta não tem o papel exigido                                                                                                                |
+| `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                                                      |
+| `409`  | E-mail em uso, estoque insuficiente, carrinho vazio, status incompatível, limite de fotos, ordem de fotos inválida ou pedidos não pagos demais |
+| `413`  | Arquivo acima de 5 MB                                                                                                                          |
+| `429`  | Tentativas demais no login ou no cadastro                                                                                                      |
+| `500`  | Erro inesperado; o detalhe fica só no log da API                                                                                               |
+| `503`  | Banco indisponível, só em `/health`                                                                                                            |
 
 ### Saúde
 
@@ -462,6 +463,14 @@ O `POST` não recebe corpo: os itens vêm do carrinho, e os preços, do catálog
 - Em `/orders/:id`, um pedido de outra conta responde `404`, como se não existisse.
 - As rotas de administrador incluem `customer`, com `id`, `name` e `email` de quem comprou.
 
+#### Pedidos não pagos
+
+Um pedido `PENDING` reserva o estoque. Para que ele não fique preso:
+
+- Cada conta pode ter até 3 pedidos `PENDING`. O próximo responde `409` (`PendingOrderLimitError`) e mantém o carrinho.
+- Depois de `ORDER_EXPIRATION_HOURS`, o pedido é cancelado e o estoque volta. A API procura pedidos vencidos a cada 5 minutos, então o cancelamento pode atrasar esse tempo.
+- Várias instâncias podem fazer essa verificação ao mesmo tempo: cada pedido é cancelado uma única vez.
+
 #### Status e cancelamento
 
 O pedido segue `PENDING → PAID → SHIPPED → DELIVERED`, sem pular nem voltar etapas. O administrador envia o próximo status no `PATCH`, por exemplo `{ "status": "PAID" }`.
@@ -532,6 +541,7 @@ curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
 - **Várias instâncias:** os limites de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
 - **Saúde:** aponte o balanceador ou o monitoramento para `GET /health`. O `docker-compose.yml` já faz essa verificação.
 - **Encerramento:** ao receber `SIGTERM`, a API para de aceitar conexões, termina as requisições em andamento e só então desconecta do banco. Dê a ela tempo para isso antes de forçar a parada; o Docker espera 10 segundos por padrão.
+- **Pedidos não pagos:** na primeira execução desta versão, os pedidos `PENDING` mais antigos que `ORDER_EXPIRATION_HOURS` são cancelados. Marque antes como `PAID` os que já foram pagos.
 - **Migrações:** a imagem Docker aplica as migrações pendentes ao iniciar. Fora do Docker, rode `npm run db:deploy` antes de subir a nova versão.
 - **Banco com dados de versões antigas:** a migração `product_price_decimal` arredonda os preços existentes para 2 casas. Faça backup e confira os preços antes de aplicá-la.
 - **`JWT_SECRET`:** use um valor próprio para cada ambiente. Trocá-lo invalida todos os tokens emitidos.

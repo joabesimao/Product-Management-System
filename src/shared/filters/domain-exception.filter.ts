@@ -14,6 +14,7 @@ import {
   InvalidImageOrderError,
   InvalidOrderStatusError,
   NotFoundError,
+  PendingOrderLimitError,
   UnauthorizedError,
   UnavailableItemsError,
 } from '../errors';
@@ -26,6 +27,7 @@ const statusByError: Array<[DomainErrorClass, HttpStatus]> = [
   [InsufficientStockError, HttpStatus.CONFLICT],
   [EmptyCartError, HttpStatus.CONFLICT],
   [UnavailableItemsError, HttpStatus.CONFLICT],
+  [PendingOrderLimitError, HttpStatus.CONFLICT],
   [InvalidOrderStatusError, HttpStatus.CONFLICT],
   [ImageLimitError, HttpStatus.CONFLICT],
   [InvalidImageOrderError, HttpStatus.CONFLICT],

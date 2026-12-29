@@ -5,6 +5,7 @@ import { TRANSACTION_OPTIONS } from '../../../infra/db/prisma/transaction-option
 import { InvalidOrderStatusError } from '../../../shared/errors';
 import { PricedLine } from '../../cart/domain/cart';
 import {
+  assertCanOrder,
   checkOut,
   CUSTOMER_CANCEL_ORIGINS,
   CustomerOrder,
@@ -134,6 +135,11 @@ export class PrismaOrderRepository implements OrderRepository {
   async createFromCart(accountId: number): Promise<Order> {
     const record = await this.prisma.$transaction(async (tx) => {
       await lockAccount(tx, accountId);
+      assertCanOrder(
+        await tx.order.count({
+          where: { accountId, status: OrderStatus.PENDING },
+        }),
+      );
       const { items, total } = checkOut(await loadLockedCart(tx, accountId));
 
       for (const { productId, quantity } of items) {
@@ -231,6 +237,38 @@ export class PrismaOrderRepository implements OrderRepository {
   ): Promise<CustomerOrder | null> {
     const found = await this.transition({ id }, STATUS_ORIGINS[status], status);
     return found ? this.loadOne(id) : null;
+  }
+
+  async loadPendingIds(
+    createdBefore: Date,
+    afterId: number,
+    limit: number,
+  ): Promise<number[]> {
+    const records = await this.prisma.order.findMany({
+      where: {
+        status: OrderStatus.PENDING,
+        createdAt: { lt: createdBefore },
+        id: { gt: afterId },
+      },
+      orderBy: { id: 'asc' },
+      take: limit,
+      select: { id: true },
+    });
+    return records.map(({ id }) => id);
+  }
+
+  async expire(id: number): Promise<boolean> {
+    try {
+      return await this.transition(
+        { id },
+        [OrderStatus.PENDING],
+        OrderStatus.CANCELLED,
+      );
+    } catch (error) {
+      // Paid or cancelled after the ids were loaded.
+      if (error instanceof InvalidOrderStatusError) return false;
+      throw error;
+    }
   }
 
   private transition(
