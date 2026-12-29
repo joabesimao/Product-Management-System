@@ -78,6 +78,16 @@ describe('Health and shutdown', () => {
     expect(response.headers['cache-control']).toBe('no-store');
   });
 
+  it('sends security headers', async () => {
+    const { headers } = await request(baseUrl).get('/health');
+
+    expect(headers).toMatchObject({
+      'x-content-type-options': 'nosniff',
+      'strict-transport-security': 'max-age=31536000',
+    });
+    expect(headers).not.toHaveProperty('x-powered-by');
+  });
+
   it('finishes running requests before exiting on SIGTERM', async () => {
     const exited = once(server, 'exit');
 

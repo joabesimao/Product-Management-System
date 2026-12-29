@@ -1,16 +1,12 @@
-import {
-  ExecutionContext,
-  HttpException,
-  HttpStatus,
-  Injectable,
-} from '@nestjs/common';
+import { ExecutionContext, Injectable } from '@nestjs/common';
 import {
   minutes,
   ThrottlerGuard,
   type ThrottlerLimitDetail,
   type ThrottlerOptions,
 } from '@nestjs/throttler';
-import type { Request, Response } from 'express';
+import type { Request } from 'express';
+import { throwTooManyRequests } from '../../../shared/throttling/too-many-requests';
 
 const ACCOUNT_THROTTLER = 'account';
 
@@ -44,21 +40,12 @@ export class AuthThrottlerGuard extends ThrottlerGuard {
 
   protected throwThrottlingException(
     context: ExecutionContext,
-    { timeToBlockExpire }: ThrottlerLimitDetail,
+    detail: ThrottlerLimitDetail,
   ): Promise<void> {
-    const statusCode = HttpStatus.TOO_MANY_REQUESTS;
-    context
-      .switchToHttp()
-      .getResponse<Response>()
-      .header('Retry-After', String(timeToBlockExpire));
-
-    throw new HttpException(
-      {
-        statusCode,
-        error: 'Too Many Requests',
-        message: 'Too many attempts, try again later',
-      },
-      statusCode,
+    return throwTooManyRequests(
+      context,
+      detail,
+      'Too many attempts, try again later',
     );
   }
 }
