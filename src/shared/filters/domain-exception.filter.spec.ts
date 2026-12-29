@@ -3,6 +3,7 @@ import {
   DomainError,
   EmailInUseError,
   EmptyCartError,
+  PendingOrderLimitError,
   InsufficientStockError,
   InvalidOrderStatusError,
   NotFoundError,
@@ -70,6 +71,7 @@ describe('DomainExceptionFilter', () => {
 
   it.each([
     new EmptyCartError(),
+    new PendingOrderLimitError(),
     new UnavailableItemsError(),
     new InvalidOrderStatusError('PENDING', 'SHIPPED'),
   ])('responds 409 for $name', (error) => {

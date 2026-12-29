@@ -3,6 +3,7 @@ import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import {
   EmptyCartError,
   InvalidOrderStatusError,
+  PendingOrderLimitError,
   UnavailableItemsError,
 } from '../../../shared/errors';
 import type { CustomerOrder, Order } from '../domain/order';
@@ -28,6 +29,7 @@ const makeSut = (products: object[], quantityRows: object[] = quantities) => {
     product: { update: jest.fn() },
     cartItem: { deleteMany: jest.fn() },
     order: {
+      count: jest.fn().mockResolvedValue(0),
       create: jest.fn().mockResolvedValue({
         id: 10,
         accountId: 1,
@@ -118,6 +120,18 @@ describe('PrismaOrderRepository', () => {
     expect(tx.order.create).not.toHaveBeenCalled();
   });
 
+  it('reads no product when the account has too many unpaid orders', async () => {
+    const { sut, tx } = makeSut([row]);
+    tx.order.count.mockResolvedValue(3);
+
+    await expect(sut.createFromCart(1)).rejects.toThrow(PendingOrderLimitError);
+    expect(tx.order.count).toHaveBeenCalledWith({
+      where: { accountId: 1, status: 'PENDING' },
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.order.create).not.toHaveBeenCalled();
+  });
+
   describe('queries', () => {
     const record = {
       id: 10,
@@ -192,6 +206,25 @@ describe('PrismaOrderRepository', () => {
       await expect(sut.loadOne(10)).resolves.toEqual({
         ...order,
         customer: account,
+      });
+    });
+
+    it('loads the ids of old pending orders in batches', async () => {
+      const { sut, orders } = makeQuerySut();
+      orders.findMany.mockResolvedValueOnce([{ id: 8 }, { id: 9 }]);
+
+      await expect(sut.loadPendingIds(createdAt, 7, 2)).resolves.toEqual([
+        8, 9,
+      ]);
+      expect(orders.findMany).toHaveBeenCalledWith({
+        where: {
+          status: 'PENDING',
+          createdAt: { lt: createdAt },
+          id: { gt: 7 },
+        },
+        orderBy: { id: 'asc' },
+        take: 2,
+        select: { id: true },
       });
     });
 
@@ -293,6 +326,25 @@ describe('PrismaOrderRepository', () => {
       });
       expect(tx.product.updateMany).toHaveBeenCalledTimes(2);
       expect(loadOneByAccount).toHaveBeenCalledWith(1, 10);
+    });
+
+    it('expires a pending order and returns the stock', async () => {
+      const { sut, tx } = makeStatusSut(1);
+
+      await expect(sut.expire(10)).resolves.toBe(true);
+
+      expect(tx.order.updateMany).toHaveBeenCalledWith({
+        where: { id: 10, status: { in: ['PENDING'] } },
+        data: { status: 'CANCELLED' },
+      });
+      expect(tx.product.updateMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not expire an order that was just paid', async () => {
+      const { sut, tx } = makeStatusSut(0, { status: 'PAID' });
+
+      await expect(sut.expire(10)).resolves.toBe(false);
+      expect(tx.product.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects a change that is not allowed and keeps the stock', async () => {
