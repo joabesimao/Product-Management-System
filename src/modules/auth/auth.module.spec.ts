@@ -25,7 +25,13 @@ jest.mock('@nestjs/config', () => ({ ConfigService: class ConfigService {} }));
 @Global()
 @Module({
   providers: [
-    { provide: ConfigService, useValue: { get: () => 'any_secret' } },
+    {
+      provide: ConfigService,
+      useValue: {
+        get: (key: string) =>
+          key === 'RATE_LIMIT_PER_MINUTE' ? 100 : 'any_secret',
+      },
+    },
   ],
   exports: [ConfigService],
 })

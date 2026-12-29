@@ -75,17 +75,18 @@ A API responde em `http://localhost:3000`. O banco começa vazio: use os [produt
 
 A API confere as variáveis ao iniciar e não sobe se alguma for inválida.
 
-| Variável                 | Obrigatória | Padrão        | Descrição                                                              |
-| ------------------------ | ----------- | ------------- | ---------------------------------------------------------------------- |
-| `DATABASE_URL`           | Sim         |               | Conexão com o PostgreSQL                                               |
-| `JWT_SECRET`             | Sim         |               | Chave que assina os tokens, com no mínimo 32 caracteres                |
-| `NODE_ENV`               | Não         | `development` | `development`, `test` ou `production`                                  |
-| `PORT`                   | Não         | `3000`        | Porta da API                                                           |
-| `TRUST_PROXY`            | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção)         |
-| `IMAGES_DIR`             | Não         | `./uploads`   | Pasta das fotos, criada ao iniciar; veja [Fotos](#fotos)               |
-| `ORDER_EXPIRATION_HOURS` | Não         | `24`          | Horas até um pedido não pago ser cancelado; aceita frações, como `0.5` |
+| Variável                 | Obrigatória | Padrão        | Descrição                                                                                           |
+| ------------------------ | ----------- | ------------- | --------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | Sim         |               | Conexão com o PostgreSQL                                                                            |
+| `JWT_SECRET`             | Sim         |               | Chave que assina os tokens, com no mínimo 32 caracteres                                             |
+| `NODE_ENV`               | Não         | `development` | `development`, `test` ou `production`                                                               |
+| `PORT`                   | Não         | `3000`        | Porta da API                                                                                        |
+| `TRUST_PROXY`            | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção)                                      |
+| `IMAGES_DIR`             | Não         | `./uploads`   | Pasta das fotos, criada ao iniciar; veja [Fotos](#fotos)                                            |
+| `RATE_LIMIT_PER_MINUTE`  | Não         | `300`         | Requisições por minuto que cada IP pode fazer; veja [Limite de requisições](#limite-de-requisições) |
+| `ORDER_EXPIRATION_HOURS` | Não         | `24`          | Horas até um pedido não pago ser cancelado; aceita frações, como `0.5`                              |
 
-As variáveis `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `POSTGRES_PORT` configuram só o banco do Docker Compose. Ele usa a porta `5433` para não conflitar com outro Postgres na `5432`. Se mudar alguma, ajuste também a `DATABASE_URL`.
+As variáveis `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` e `POSTGRES_PORT` configuram só o banco do Docker Compose. Ele usa a porta `5433` para não conflitar com outro Postgres na `5432`, e só aceita conexões da própria máquina. Se mudar alguma, ajuste também a `DATABASE_URL`.
 
 ### Primeiro administrador
 
@@ -243,7 +244,7 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 | `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                                                      |
 | `409`  | E-mail em uso, estoque insuficiente, carrinho vazio, status incompatível, limite de fotos, ordem de fotos inválida ou pedidos não pagos demais |
 | `413`  | Arquivo acima de 5 MB                                                                                                                          |
-| `429`  | Tentativas demais no login ou no cadastro                                                                                                      |
+| `429`  | Requisições demais, ou tentativas demais no login ou no cadastro                                                                               |
 | `500`  | Erro inesperado; o detalhe fica só no log da API                                                                                               |
 | `503`  | Banco indisponível, só em `/health`                                                                                                            |
 
@@ -258,11 +259,11 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 | POST   | `/auth/signup` | Público | Criar conta (`201`)                      |
 | POST   | `/auth/login`  | Público | Entrar; devolve `{ "accessToken": "…" }` |
 
-| Campo      | Regra                                                   |
-| ---------- | ------------------------------------------------------- |
-| `name`     | Só no cadastro, com no mínimo 3 caracteres              |
-| `email`    | E-mail válido; maiúsculas e minúsculas são equivalentes |
-| `password` | No mínimo 6 caracteres                                  |
+| Campo      | Regra                                                                         |
+| ---------- | ----------------------------------------------------------------------------- |
+| `name`     | Só no cadastro, de 3 a 100 caracteres                                         |
+| `email`    | E-mail válido de até 254 caracteres; maiúsculas e minúsculas são equivalentes |
+| `password` | De 6 caracteres a 72 bytes no cadastro; letras com acento ocupam 2 bytes      |
 
 #### Papéis
 
@@ -273,7 +274,13 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 
 Rotas restritas usam `@Roles([Role.ADMIN])` e respondem `403` para outros papéis. O papel vai no token, que vale 1 hora: tokens já emitidos mantêm o papel antigo até expirar.
 
+#### Limite de requisições
+
+Cada IP pode fazer 300 requisições por minuto, somando todas as rotas. O valor muda em `RATE_LIMIT_PER_MINUTE`. As fotos e `/health` ficam de fora. Acima do limite, a API responde `429` com `Retry-After`, e o bloqueio dura 1 minuto.
+
 #### Limite de tentativas
+
+O login e o cadastro têm também limites próprios:
 
 | Rota           | Limite                                                     |
 | -------------- | ---------------------------------------------------------- |
@@ -536,9 +543,9 @@ curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
 
 ## Produção
 
-- **`TRUST_PROXY`:** atrás de um proxy ou balanceador, informe o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite, e qualquer pessoa consegue bloquear o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
+- **`TRUST_PROXY`:** atrás de um proxy ou balanceador, informe o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite de requisições, e qualquer pessoa consegue bloquear a loja inteira ou o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
 - **Fotos:** ficam no disco, em `IMAGES_DIR`. Use um volume persistente e inclua-o no backup junto com o banco. Várias instâncias precisam compartilhar o mesmo armazenamento.
-- **Várias instâncias:** os limites de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
+- **Várias instâncias:** os limites de requisições e de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
 - **Saúde:** aponte o balanceador ou o monitoramento para `GET /health`. O `docker-compose.yml` já faz essa verificação.
 - **Encerramento:** ao receber `SIGTERM`, a API para de aceitar conexões, termina as requisições em andamento e só então desconecta do banco. Dê a ela tempo para isso antes de forçar a parada; o Docker espera 10 segundos por padrão.
 - **Pedidos não pagos:** na primeira execução desta versão, os pedidos `PENDING` mais antigos que `ORDER_EXPIRATION_HOURS` são cancelados. Marque antes como `PAID` os que já foram pagos.
