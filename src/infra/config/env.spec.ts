@@ -14,6 +14,19 @@ describe('validateEnv', () => {
     expect(validateEnv(env).IMAGES_DIR).toBe('./uploads');
   });
 
+  it('allows 300 requests per minute by default', () => {
+    expect(validateEnv(env).RATE_LIMIT_PER_MINUTE).toBe(300);
+  });
+
+  it.each(['0', '-1', '', '1.5', 'none'])(
+    'rejects %j as RATE_LIMIT_PER_MINUTE',
+    (value) => {
+      expect(() =>
+        validateEnv({ ...env, RATE_LIMIT_PER_MINUTE: value }),
+      ).toThrow('RATE_LIMIT_PER_MINUTE');
+    },
+  );
+
   it('expires unpaid orders after 24 hours by default', () => {
     expect(validateEnv(env).ORDER_EXPIRATION_HOURS).toBe(24);
   });

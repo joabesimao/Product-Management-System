@@ -8,7 +8,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../infra/db/prisma/prisma-service';
 import { Public } from '../../../shared/decorators/public.decorator';
+import { SkipApiThrottle } from '../../../shared/throttling/api-throttler.guard';
 
+@SkipApiThrottle()
 @Controller('health')
 export class HealthController {
   private readonly logger = new Logger(HealthController.name);

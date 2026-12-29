@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { APP_GUARD } from '@nestjs/core';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerStorage } from '@nestjs/throttler';
 import type { Env } from '../../infra/config/env';
 import { PrismaModule } from '../../infra/nest/modules/prisma-module';
+import { ApiThrottlerGuard } from '../../shared/throttling/api-throttler.guard';
 import { DbAddAccount } from './application/db-add-account';
 import { DbAuthentication } from './application/db-authentication';
 import { AccountRepository } from './domain/account.repository';
@@ -35,6 +36,21 @@ import { PrismaAccountRepository } from './infra/prisma-account.repository';
     DbAuthentication,
     { provide: AccountRepository, useClass: PrismaAccountRepository },
     { provide: PasswordHasher, useClass: BcryptPasswordHasher },
+    // Runs before the token is checked, so requests without one also count.
+    {
+      provide: APP_GUARD,
+      inject: [ConfigService, ThrottlerStorage, Reflector],
+      useFactory: (
+        config: ConfigService<Env, true>,
+        storage: ThrottlerStorage,
+        reflector: Reflector,
+      ) =>
+        new ApiThrottlerGuard(
+          config.get('RATE_LIMIT_PER_MINUTE', { infer: true }),
+          storage,
+          reflector,
+        ),
+    },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

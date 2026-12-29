@@ -6,6 +6,7 @@ export const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   TRUST_PROXY: z.coerce.number().int().nonnegative().default(0),
+  RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(300),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   ORDER_EXPIRATION_HOURS: z.coerce.number().positive().max(8760).default(24),
   IMAGES_DIR: z.string().min(1).default('./uploads'),

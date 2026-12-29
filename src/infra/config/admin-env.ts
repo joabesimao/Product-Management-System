@@ -1,9 +1,14 @@
 import { z } from 'zod';
+import {
+  accountNameSchema,
+  emailSchema,
+  newPasswordSchema,
+} from '../../shared/validation/account.schema';
 
 const adminEnvSchema = z.object({
-  ADMIN_NAME: z.string().min(3).default('Administrator'),
-  ADMIN_EMAIL: z.email().toLowerCase(),
-  ADMIN_PASSWORD: z.string().min(12),
+  ADMIN_NAME: accountNameSchema.default('Administrator'),
+  ADMIN_EMAIL: emailSchema,
+  ADMIN_PASSWORD: newPasswordSchema(12),
 });
 
 export const parseAdminEnv = (env: Record<string, unknown>) => {
