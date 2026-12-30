@@ -13,7 +13,6 @@ const API_THROTTLER = 'api';
 
 export const SkipApiThrottle = () => SkipThrottle({ [API_THROTTLER]: true });
 
-// One counter per ip for the whole api. The login and signup limits are separate.
 @Injectable()
 export class ApiThrottlerGuard extends ThrottlerGuard {
   constructor(

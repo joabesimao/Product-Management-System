@@ -18,8 +18,6 @@ export class PrismaService
     await this.$connect();
   }
 
-  // Nest runs onModuleDestroy before closing the HTTP server, while requests
-  // may still need the database.
   async onApplicationShutdown() {
     await this.$disconnect();
   }

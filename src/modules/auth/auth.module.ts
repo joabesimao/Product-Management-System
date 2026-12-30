@@ -39,7 +39,6 @@ import { PrismaAccountRepository } from './infra/prisma-account.repository';
     { provide: AccountRepository, useClass: PrismaAccountRepository },
     { provide: PasswordHasher, useClass: BcryptPasswordHasher },
     { provide: TokenSigner, useClass: JwtTokenSigner },
-    // Runs before the token is checked, so requests without one also count.
     {
       provide: APP_GUARD,
       inject: [ConfigService, ThrottlerStorage, Reflector],

@@ -133,8 +133,6 @@ const returnStock = async (tx: Prisma.TransactionClient, orderId: number) => {
   }
 };
 
-// A finished order accepts no more payments, and a cancelled one gives back
-// what was paid.
 const closePayments = async (
   tx: Prisma.TransactionClient,
   orderId: number,
@@ -290,7 +288,6 @@ export class PrismaOrderRepository implements OrderRepository {
         OrderStatus.CANCELLED,
       );
     } catch (error) {
-      // Paid or cancelled after the ids were loaded.
       if (error instanceof InvalidOrderStatusError) return false;
       throw error;
     }

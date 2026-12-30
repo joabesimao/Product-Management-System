@@ -3,7 +3,6 @@ import { NotFoundError } from '../../../shared/errors';
 import { type Payment, PaymentStatus } from '../domain/payment';
 import { PaymentRepository } from '../domain/payment.repository';
 
-/** Stands in for the notification a real gateway sends when a Pix or boleto is paid. */
 @Injectable()
 export class DbSimulatePayment {
   constructor(private readonly paymentRepository: PaymentRepository) {}

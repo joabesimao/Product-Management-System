@@ -29,7 +29,6 @@ export class DbExpireOrders {
     return expired;
   }
 
-  // One order that fails must not keep the others from expiring.
   private async expireOne(id: number): Promise<boolean> {
     try {
       return await this.orderRepository.expire(id);

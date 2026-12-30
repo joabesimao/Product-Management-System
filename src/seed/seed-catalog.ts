@@ -38,8 +38,6 @@ export const seedCatalog = async (
   const missing = products.filter(({ name }) => !existing.has(name));
 
   for (const product of missing) {
-    // Downloading first keeps a network failure from leaving a product without
-    // photos, which the next run would skip.
     const files = await Promise.all(photoUrls(product).map(download));
     const { name, description, price, stock, category } = product;
     const { id } = await target.addProduct({
