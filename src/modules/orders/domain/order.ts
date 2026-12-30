@@ -4,6 +4,7 @@ import {
   UnavailableItemsError,
 } from '../../../shared/errors';
 import type { Pagination } from '../../../shared/pagination/pagination';
+import type { Payment } from './payment';
 import { buildCart, PricedCart, PricedLine } from '../../cart/domain/cart';
 
 export const OrderStatus = {
@@ -42,6 +43,8 @@ export interface Order {
   status: OrderStatus;
   items: OrderItem[];
   total: number;
+  /** The most recent attempt to pay. */
+  payment: Payment | null;
   createdAt: Date;
 }
 

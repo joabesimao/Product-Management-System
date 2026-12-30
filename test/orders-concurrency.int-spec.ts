@@ -2,6 +2,7 @@ import { PrismaService } from '../src/infra/db/prisma/prisma-service';
 import { PrismaCartRepository } from '../src/modules/cart/infra/prisma-cart.repository';
 import { OrderStatus } from '../src/modules/orders/domain/order';
 import { PrismaOrderRepository } from '../src/modules/orders/infra/prisma-order.repository';
+import { PrismaPaymentRepository } from '../src/modules/orders/infra/prisma-payment.repository';
 import { PrismaProductRepository } from '../src/modules/products/infra/prisma-product.repository';
 import {
   EmptyCartError,
@@ -19,6 +20,7 @@ const control = new PrismaService();
 const carts = new PrismaCartRepository(prisma);
 const orders = new PrismaOrderRepository(prisma);
 const products = new PrismaProductRepository(prisma);
+const payments = new PrismaPaymentRepository(prisma);
 
 const createAccounts = (count: number) =>
   prisma.account.createManyAndReturn({
@@ -75,6 +77,103 @@ const expectSingleWinner = (
 };
 
 describe('Orders under concurrency', () => {
+  describe('payments', () => {
+    const paymentStatusOf = async (id: number) =>
+      (await prisma.payment.findUniqueOrThrow({ where: { id } })).status;
+
+    const openPix = async () => {
+      const account = await createAccount();
+      const product = await createProduct(10);
+      const order = await buy(account.id, product.id, 4);
+      const payment = await payments.open(account.id, order.id, 'PIX');
+      if (!payment) throw new Error('The payment was not opened');
+      const approve = () =>
+        payments.settle(account.id, order.id, payment.id, 'APPROVED');
+      return { account, product, order, payment, approve };
+    };
+
+    test('Should refund a payment that arrives after the cancellation', async () => {
+      const { account, product, order, payment, approve } = await openPix();
+
+      const results = await runQueuedBehind(control, lockOrder(order.id), [
+        () => orders.cancelByAccount(account.id, order.id),
+        approve,
+      ]);
+
+      expect(errorsOf(results)).toEqual([]);
+      expect(await statusOf(order.id)).toBe(OrderStatus.CANCELLED);
+      expect(await paymentStatusOf(payment.id)).toBe('REFUNDED');
+      expect(await stockOf(product.id)).toBe(10);
+    });
+
+    test('Should keep the order paid when the payment comes first', async () => {
+      const { account, product, order, payment, approve } = await openPix();
+
+      const results = await runQueuedBehind(control, lockOrder(order.id), [
+        approve,
+        () => orders.cancelByAccount(account.id, order.id),
+      ]);
+
+      expectSingleWinner(results, InvalidOrderStatusError);
+      expect(await statusOf(order.id)).toBe(OrderStatus.PAID);
+      expect(await paymentStatusOf(payment.id)).toBe('APPROVED');
+      expect(await stockOf(product.id)).toBe(6);
+    });
+
+    test('Should approve only one of two payments of the same order', async () => {
+      const { account, order, payment, approve } = await openPix();
+      const second = await payments.open(account.id, order.id, 'BOLETO');
+      if (!second) throw new Error('The payment was not opened');
+
+      const results = await runQueuedBehind(control, lockOrder(order.id), [
+        () => payments.settle(account.id, order.id, second.id, 'APPROVED'),
+        approve,
+        approve,
+      ]);
+
+      expect(errorsOf(results)).toEqual([]);
+      expect(await statusOf(order.id)).toBe(OrderStatus.PAID);
+      expect(await paymentStatusOf(second.id)).toBe('APPROVED');
+      expect(await paymentStatusOf(payment.id)).toBe('REFUNDED');
+    });
+
+    test('Should refund the payment when a paid order is cancelled', async () => {
+      const { order, payment, product, approve } = await openPix();
+      await approve();
+
+      const cancelled = await orders.changeStatus(
+        order.id,
+        OrderStatus.CANCELLED,
+      );
+
+      expect(cancelled?.payment).toMatchObject({
+        id: payment.id,
+        amount: 40,
+        status: 'REFUNDED',
+      });
+      expect(await stockOf(product.id)).toBe(10);
+    });
+
+    test('Should not open or settle a payment for another account', async () => {
+      const { order, payment } = await openPix();
+
+      await expect(payments.open(999, order.id, 'PIX')).resolves.toBeNull();
+      await expect(
+        payments.settle(999, order.id, payment.id, 'APPROVED'),
+      ).resolves.toBeNull();
+      expect(await paymentStatusOf(payment.id)).toBe('PENDING');
+    });
+
+    test('Should not open a payment for a paid order', async () => {
+      const { account, order, approve } = await openPix();
+      await approve();
+
+      await expect(payments.open(account.id, order.id, 'CARD')).rejects.toThrow(
+        InvalidOrderStatusError,
+      );
+    });
+  });
+
   describe('stock edits', () => {
     test('Should reject an edit based on the stock before a sale', async () => {
       const account = await createAccount();
@@ -123,7 +222,7 @@ describe('Orders under concurrency', () => {
 
   beforeEach(async () => {
     await prisma.$executeRaw`
-      TRUNCATE "OrderItem", "Order", "CartItem", "ProductImage", "Product",
+      TRUNCATE "Payment", "OrderItem", "Order", "CartItem", "ProductImage", "Product",
         "Account"
       RESTART IDENTITY`;
   });

@@ -212,6 +212,7 @@ Os arquivos `*.module.ts` ligam os contratos às implementações, por isso fica
 - **Estoque nunca negativo.** Além das travas, uma restrição `CHECK` no banco recusa qualquer gravação abaixo de zero.
 - **Pedido como registro histórico.** Cada item guarda uma cópia do nome e do preço da compra. Alterar ou excluir o produto não muda pedidos antigos.
 - **Status mudam de forma condicional.** A atualização só vale se o pedido ainda estiver no status esperado. Em um pagamento e um cancelamento simultâneos, só um vence, e o estoque volta uma única vez.
+- **Um só desfecho por pedido.** Pagar, cancelar e expirar travam o pedido antes de mudar o status. Um pagamento que chega depois do cancelamento é estornado, e o pedido nunca é pago duas vezes.
 - **Preço em `Decimal(10,2)`.** O banco guarda o valor exato, e as somas do carrinho são feitas em centavos, sem erro de arredondamento.
 - **Rotas fechadas por padrão.** Toda rota exige token, a menos que use `@Public()`. Esquecer o decorator bloqueia o acesso em vez de expor a rota.
 - **Papel dentro do token.** Evita uma consulta ao banco por requisição. Em troca, uma mudança de papel só vale no próximo login.
@@ -472,6 +473,7 @@ O `POST` não recebe corpo: os itens vêm do carrinho, e os preços, do catálog
     }
   ],
   "total": 39.8,
+  "payment": null,
   "createdAt": "2026-12-27T18:00:00.000Z"
 }
 ```
@@ -479,10 +481,42 @@ O `POST` não recebe corpo: os itens vêm do carrinho, e os preços, do catálog
 - Criar o pedido, baixar o estoque e esvaziar o carrinho acontecem em uma única transação: se algo falhar, nada muda.
 - Se algum item estiver indisponível, responde `409` (`UnavailableItemsError`); consulte `available` em `GET /cart` para saber qual. Carrinho vazio também responde `409` (`EmptyCartError`).
 - O pedido guarda o nome e o preço do momento da compra. Se o produto for excluído depois, o item continua no pedido, com `productId` nulo.
-- O pagamento ainda não é integrado: todo pedido começa como `PENDING`, e um administrador o marca como `PAID`.
+- Todo pedido começa como `PENDING` e passa a `PAID` quando o [pagamento](#pagamento) é aprovado. Um administrador também pode marcá-lo como pago.
+- `payment` traz o pagamento mais recente do pedido, ou `null`.
 - As listas vêm do pedido mais recente para o mais antigo, com `page` e `limit` como na lista de produtos, e aceitam o filtro `status` (`PENDING`, `PAID`, `SHIPPED`, `DELIVERED` ou `CANCELLED`).
 - Em `/orders/:id`, um pedido de outra conta responde `404`, como se não existisse.
 - As rotas de administrador incluem `customer`, com `id`, `name` e `email` de quem comprou.
+
+#### Pagamento
+
+> **O pagamento é simulado.** Este é um projeto de portfólio: nenhum dinheiro é movimentado, e a API não recebe dados de cartão. Para vender de verdade, implemente `PaymentGateway` com um provedor real e troque a rota `simulate` pela notificação dele.
+
+| Método | Rota                                       | Acesso       | Descrição                              |
+| ------ | ------------------------------------------ | ------------ | -------------------------------------- |
+| POST   | `/orders/:id/payments`                     | Conta logada | Pagar um pedido próprio (`201`)        |
+| POST   | `/orders/:id/payments/:paymentId/simulate` | Conta logada | Simular que o Pix ou o boleto foi pago |
+
+| `method` | O que acontece                                                                          |
+| -------- | --------------------------------------------------------------------------------------- |
+| `CARD`   | Exige `cardToken`. `test_card_approved` aprova na hora; qualquer outro valor é recusado |
+| `PIX`    | Fica `PENDING`, com um código falso em `code`                                           |
+| `BOLETO` | Fica `PENDING`, com uma linha digitável falsa em `code`                                 |
+
+```json
+{
+  "id": 1,
+  "method": "PIX",
+  "status": "PENDING",
+  "amount": 39.8,
+  "code": "PIX-SIMULADO-3f2b8c1a-9d4e-4f6a-b2c3-1a2b3c4d5e6f",
+  "createdAt": "2026-12-29T18:00:00.000Z"
+}
+```
+
+- Um cartão recusado também responde `201`, com `status` `DECLINED`. O pedido continua `PENDING` e aceita outra tentativa.
+- Começar outro pagamento cancela o anterior (`CANCELLED`). Se o anterior for pago mesmo assim, é estornado (`REFUNDED`).
+- Um pedido que não está `PENDING` responde `409` (`InvalidOrderStatusError`).
+- Cancelar um pedido pago estorna o pagamento.
 
 #### Pedidos não pagos
 
@@ -501,7 +535,7 @@ O pedido segue `PENDING → PAID → SHIPPED → DELIVERED`, sem pular nem volta
 | Cliente      | `PENDING`                   | `POST /orders/:id/cancel`, sem corpo    |
 | `ADMIN`      | `PENDING` ou `PAID`         | `PATCH` com `{ "status": "CANCELLED" }` |
 
-Cancelar devolve as unidades ao estoque dos produtos que ainda existem. Cancelar um pedido `PAID` não estorna pagamento, que ainda não é integrado. Uma mudança não permitida responde `409` (`InvalidOrderStatusError`), inclusive cancelar de novo.
+Cancelar devolve as unidades ao estoque dos produtos que ainda existem. Cancelar um pedido `PAID` marca o pagamento como estornado (`REFUNDED`). Uma mudança não permitida responde `409` (`InvalidOrderStatusError`), inclusive cancelar de novo.
 
 ## Exemplo de uso
 
