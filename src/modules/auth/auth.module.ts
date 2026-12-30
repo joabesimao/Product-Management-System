@@ -8,16 +8,20 @@ import { PrismaModule } from '../../infra/nest/modules/prisma-module';
 import { ApiThrottlerGuard } from '../../shared/throttling/api-throttler.guard';
 import { DbAddAccount } from './application/db-add-account';
 import { DbAuthentication } from './application/db-authentication';
+import { DbLogout } from './application/db-logout';
 import { AccountRepository } from './domain/account.repository';
 import { PasswordHasher } from './domain/password-hasher';
+import { RevokedTokenRepository } from './domain/revoked-token.repository';
 import { TokenSigner } from './domain/token-signer';
 import { authThrottlers } from './http/auth-throttler.guard';
 import { AuthController } from './http/auth.controller';
 import { JwtAuthGuard } from './http/jwt-auth.guard';
+import { LogoutController } from './http/logout.controller';
 import { RolesGuard } from './http/roles.guard';
 import { BcryptPasswordHasher } from './infra/bcrypt-password-hasher';
 import { JwtTokenSigner } from './infra/jwt-token-signer';
 import { PrismaAccountRepository } from './infra/prisma-account.repository';
+import { PrismaRevokedTokenRepository } from './infra/prisma-revoked-token.repository';
 
 @Module({
   imports: [
@@ -32,12 +36,17 @@ import { PrismaAccountRepository } from './infra/prisma-account.repository';
       }),
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, LogoutController],
   providers: [
     DbAddAccount,
     DbAuthentication,
+    DbLogout,
     { provide: AccountRepository, useClass: PrismaAccountRepository },
     { provide: PasswordHasher, useClass: BcryptPasswordHasher },
+    {
+      provide: RevokedTokenRepository,
+      useClass: PrismaRevokedTokenRepository,
+    },
     { provide: TokenSigner, useClass: JwtTokenSigner },
     {
       provide: APP_GUARD,

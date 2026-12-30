@@ -7,6 +7,7 @@ import request from 'supertest';
 import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
 import { Roles } from '../../../shared/decorators/roles.decorator';
+import { RevokedTokenRepository } from '../domain/revoked-token.repository';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { RolesGuard } from './roles.guard';
 
@@ -56,10 +57,19 @@ describe('RolesGuard', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [AnyRoleController, AdminController],
       providers: [
         { provide: APP_GUARD, useClass: JwtAuthGuard },
+        {
+          provide: RevokedTokenRepository,
+          useValue: { isRevoked: () => Promise.resolve(false) },
+        },
         { provide: APP_GUARD, useClass: RolesGuard },
       ],
     }).compile();

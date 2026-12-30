@@ -7,6 +7,7 @@ import request from 'supertest';
 import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
 import type { AuthenticatedRequest } from './authenticated-request';
+import { RevokedTokenRepository } from '../domain/revoked-token.repository';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
 @Controller('mixed')
@@ -34,6 +35,12 @@ class OpenController {
 
 const payload = { sub: 1, role: Role.CUSTOMER };
 
+const claims = {
+  ...payload,
+  jti: 'any_token_id',
+  exp: Math.floor(Date.now() / 1000) + 3600,
+};
+
 const unauthorized = (message: string) => ({
   statusCode: 401,
   error: 'Unauthorized',
@@ -43,6 +50,7 @@ const unauthorized = (message: string) => ({
 describe('JwtAuthGuard', () => {
   let app: INestApplication<Server>;
   let token: string;
+  const isRevoked = jest.fn();
 
   const getPrivate = (authorization: string) =>
     request(app.getHttpServer())
@@ -51,14 +59,24 @@ describe('JwtAuthGuard', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [MixedController, OpenController],
-      providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
+      providers: [
+        { provide: APP_GUARD, useClass: JwtAuthGuard },
+        { provide: RevokedTokenRepository, useValue: { isRevoked } },
+      ],
     }).compile();
     app = moduleRef.createNestApplication();
     await app.init();
     token = moduleRef.get(JwtService).sign(payload);
   });
+
+  beforeEach(() => isRevoked.mockReset().mockResolvedValue(false));
 
   afterAll(() => app.close());
 
@@ -71,6 +89,22 @@ describe('JwtAuthGuard', () => {
       });
     },
   );
+
+  it('rejects a token of a closed session', async () => {
+    isRevoked.mockResolvedValueOnce(true);
+
+    await getPrivate(`Bearer ${token}`).expect(
+      401,
+      unauthorized('Invalid token'),
+    );
+    expect(isRevoked).toHaveBeenCalledWith('any_token_id');
+  });
+
+  it('answers 500, not 401, when the session cannot be checked', async () => {
+    isRevoked.mockRejectedValueOnce(new Error('db down'));
+
+    await getPrivate(`Bearer ${token}`).expect(500);
+  });
 
   it('protects routes by default', async () => {
     await request(app.getHttpServer())
@@ -110,11 +144,15 @@ describe('JwtAuthGuard', () => {
   });
 
   it.each([
-    ['without a role', { sub: 1 }],
-    ['with an unknown role', { sub: 1, role: 'OWNER' }],
-    ['without an account id', { role: Role.ADMIN }],
-  ])('rejects a token %s', async (_, claims) => {
-    const outdated = new JwtService({ secret: 'any_secret' }).sign(claims);
+    ['without a role', { ...claims, role: undefined }],
+    ['with an unknown role', { ...claims, role: 'OWNER' }],
+    ['without an account id', { ...claims, sub: undefined }],
+    ['without an id', { ...claims, jti: undefined }],
+    ['without an expiration', { ...claims, exp: undefined }],
+  ])('rejects a token %s', async (_, changed) => {
+    const outdated = new JwtService({ secret: 'any_secret' }).sign(
+      JSON.parse(JSON.stringify(changed)) as object,
+    );
 
     await getPrivate(`Bearer ${outdated}`).expect(
       401,

@@ -9,11 +9,14 @@ import { JwtService } from '@nestjs/jwt';
 import { z } from 'zod';
 import { Role } from '../../../shared/constants/role';
 import { Public } from '../../../shared/decorators/public.decorator';
+import { RevokedTokenRepository } from '../domain/revoked-token.repository';
 import type { AuthenticatedRequest } from './authenticated-request';
 
 const tokenPayloadSchema = z.object({
   sub: z.number().int().positive(),
   role: z.enum(Role),
+  jti: z.string().min(1),
+  exp: z.number().int(),
 });
 
 @Injectable()
@@ -21,6 +24,7 @@ export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly jwtService: JwtService,
+    private readonly revokedTokens: RevokedTokenRepository,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -36,15 +40,21 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token not provided');
     }
 
-    try {
-      const payload = tokenPayloadSchema.parse(
-        await this.jwtService.verifyAsync(token),
-      );
-      request.user = { id: payload.sub, role: payload.role };
-    } catch {
+    const { sub, role, jti, exp } = await this.verify(token);
+    if (await this.revokedTokens.isRevoked(jti)) {
       throw new UnauthorizedException('Invalid token');
     }
 
+    request.user = { id: sub, role };
+    request.session = { tokenId: jti, expiresAt: new Date(exp * 1000) };
     return true;
+  }
+
+  private async verify(token: string) {
+    try {
+      return tokenPayloadSchema.parse(await this.jwtService.verifyAsync(token));
+    } catch {
+      throw new UnauthorizedException('Invalid token');
+    }
   }
 }

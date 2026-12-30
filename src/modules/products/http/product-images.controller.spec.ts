@@ -12,6 +12,7 @@ import {
   NotFoundError,
 } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
+import { RevokedTokenRepository } from '../../auth/domain/revoked-token.repository';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
 import { RolesGuard } from '../../auth/http/roles.guard';
 import { DbAddProductImage } from '../application/db-add-product-image';
@@ -48,11 +49,20 @@ describe('ProductImagesController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [ProductImagesController],
       providers: [
         ...exceptionFilterProviders,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
+        {
+          provide: RevokedTokenRepository,
+          useValue: { isRevoked: () => Promise.resolve(false) },
+        },
         { provide: APP_GUARD, useClass: RolesGuard },
         { provide: DbAddProductImage, useValue: { add } },
         { provide: DbReorderProductImages, useValue: { reorder } },

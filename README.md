@@ -215,7 +215,8 @@ Os arquivos `*.module.ts` ligam os contratos às implementações, por isso fica
 - **Um só desfecho por pedido.** Pagar, cancelar e expirar travam o pedido antes de mudar o status. Um pagamento que chega depois do cancelamento é estornado, e o pedido nunca é pago duas vezes.
 - **Preço em `Decimal(10,2)`.** O banco guarda o valor exato, e as somas do carrinho são feitas em centavos, sem erro de arredondamento.
 - **Rotas fechadas por padrão.** Toda rota exige token, a menos que use `@Public()`. Esquecer o decorator bloqueia o acesso em vez de expor a rota.
-- **Papel dentro do token.** Evita uma consulta ao banco por requisição. Em troca, uma mudança de papel só vale no próximo login.
+- **Papel dentro do token.** A API não carrega a conta a cada requisição. Em troca, uma mudança de papel só vale no próximo login.
+- **Sair encerra a sessão na API.** Cada token tem um identificador, e sair grava esse identificador até o token vencer. Custa uma consulta por chave primária em cada requisição autenticada; os outros aparelhos da conta continuam conectados.
 - **Login não revela contas.** E-mail inexistente e senha errada recebem a mesma resposta e passam pela mesma comparação de hash. O cadastro, porém, informa quando o e-mail já está em uso.
 - **Busca sem acentos no banco.** Uma coluna gerada guarda o texto normalizado, com índice de trigramas (`pg_trgm`).
 
@@ -252,7 +253,7 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 | Código | Quando acontece                                                                                                                                                               |
 | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `400`  | Dados inválidos                                                                                                                                                               |
-| `401`  | Token ausente, inválido ou expirado; e-mail ou senha errados                                                                                                                  |
+| `401`  | Token ausente, inválido, expirado ou de uma sessão encerrada; e-mail ou senha errados                                                                                         |
 | `403`  | A conta não tem o papel exigido                                                                                                                                               |
 | `404`  | O recurso não existe ou não pode ser visto por quem pediu                                                                                                                     |
 | `409`  | E-mail em uso, estoque insuficiente ou alterado por outra operação, carrinho vazio, status incompatível, limite de fotos, ordem de fotos inválida ou pedidos não pagos demais |
@@ -267,10 +268,11 @@ Os erros de validação seguem o mesmo formato e acrescentam `errors`, com cada 
 
 ### Autenticação
 
-| Método | Rota           | Acesso  | Descrição                                |
-| ------ | -------------- | ------- | ---------------------------------------- |
-| POST   | `/auth/signup` | Público | Criar conta (`201`)                      |
-| POST   | `/auth/login`  | Público | Entrar; devolve `{ "accessToken": "…" }` |
+| Método | Rota           | Acesso    | Descrição                                          |
+| ------ | -------------- | --------- | -------------------------------------------------- |
+| POST   | `/auth/signup` | Público   | Criar conta (`201`)                                |
+| POST   | `/auth/login`  | Público   | Entrar; devolve `{ "accessToken": "…" }`           |
+| POST   | `/auth/logout` | Com token | Sair; encerra só a sessão do token enviado (`204`) |
 
 | Campo      | Regra                                                                         |
 | ---------- | ----------------------------------------------------------------------------- |

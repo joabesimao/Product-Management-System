@@ -10,6 +10,7 @@ import {
   UnavailableItemsError,
 } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
+import { RevokedTokenRepository } from '../../auth/domain/revoked-token.repository';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
 import { RolesGuard } from '../../auth/http/roles.guard';
 import { DbCancelOrder } from '../application/db-cancel-order';
@@ -56,7 +57,12 @@ describe('Orders controllers', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [OrdersController, AdminOrdersController],
       providers: [
         ...exceptionFilterProviders,
@@ -66,6 +72,10 @@ describe('Orders controllers', () => {
         DbCancelOrder,
         DbChangeOrderStatus,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
+        {
+          provide: RevokedTokenRepository,
+          useValue: { isRevoked: () => Promise.resolve(false) },
+        },
         { provide: APP_GUARD, useClass: RolesGuard },
         {
           provide: OrderRepository,
