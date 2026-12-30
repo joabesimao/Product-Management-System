@@ -112,7 +112,7 @@ describe('Catalog and store over HTTP', () => {
     await assertTestDatabase();
     await prisma.$executeRaw`
       TRUNCATE "Payment", "OrderItem", "Order", "CartItem", "ProductImage", "Product",
-        "Account"
+        "Account", "RevokedToken"
       RESTART IDENTITY`;
   });
 
@@ -536,6 +536,28 @@ describe('Catalog and store over HTTP', () => {
       await signUp('repeat@example.com').expect(409);
       await signUp('REPEAT@example.com').expect(409);
       expect(await prisma.account.count()).toBe(1);
+    });
+
+    test('CT-18 Should close only the session that signs out', async () => {
+      const phone = await signIn('sessions@example.com');
+      const login = await http()
+        .post('/auth/login')
+        .send({ email: 'sessions@example.com', password: 'secret123' })
+        .expect(200);
+      const { accessToken } = login.body as { accessToken: string };
+      const laptop = { Authorization: `Bearer ${accessToken}` };
+      await prisma.revokedToken.create({
+        data: { id: 'expired', expiresAt: new Date(Date.now() - 1000) },
+      });
+
+      await http().post('/auth/logout').set(phone).expect(204);
+
+      await http().get('/cart').set(phone).expect(401);
+      await http().post('/auth/logout').set(phone).expect(401);
+      await http().get('/cart').set(laptop).expect(200);
+      const stored = await prisma.revokedToken.findMany();
+      expect(stored).toHaveLength(1);
+      expect(stored[0].id).not.toBe('expired');
     });
   });
 });

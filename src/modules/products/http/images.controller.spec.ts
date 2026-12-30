@@ -6,6 +6,7 @@ import type { Server } from 'node:http';
 import request from 'supertest';
 import { NotFoundError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
+import { RevokedTokenRepository } from '../../auth/domain/revoked-token.repository';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
 import { DbLoadImageFile } from '../application/db-load-image-file';
 import { ImagesController } from './images.controller';
@@ -18,11 +19,20 @@ describe('ImagesController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [ImagesController],
       providers: [
         ...exceptionFilterProviders,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
+        {
+          provide: RevokedTokenRepository,
+          useValue: { isRevoked: () => Promise.resolve(false) },
+        },
         { provide: DbLoadImageFile, useValue: { load } },
       ],
     }).compile();

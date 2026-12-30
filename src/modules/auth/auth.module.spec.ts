@@ -16,11 +16,13 @@ import { Roles } from '../../shared/decorators/roles.decorator';
 import { AuthModule } from './auth.module';
 import { AccountRepository } from './domain/account.repository';
 import { PasswordHasher } from './domain/password-hasher';
+import { RevokedTokenRepository } from './domain/revoked-token.repository';
 import { TokenSigner } from './domain/token-signer';
 import { AuthController } from './http/auth.controller';
 import { BcryptPasswordHasher } from './infra/bcrypt-password-hasher';
 import { JwtTokenSigner } from './infra/jwt-token-signer';
 import { PrismaAccountRepository } from './infra/prisma-account.repository';
+import { PrismaRevokedTokenRepository } from './infra/prisma-revoked-token.repository';
 
 jest.mock('@nestjs/config', () => ({ ConfigService: class ConfigService {} }));
 
@@ -49,6 +51,11 @@ class AdminController {
 }
 
 describe('AuthModule', () => {
+  const revokedToken = {
+    findUnique: jest.fn().mockResolvedValue(null),
+    createMany: jest.fn(),
+    deleteMany: jest.fn(),
+  };
   let moduleRef: TestingModule;
   let app: INestApplication<Server>;
 
@@ -58,7 +65,7 @@ describe('AuthModule', () => {
       controllers: [AdminController],
     })
       .overrideProvider(PrismaService)
-      .useValue({})
+      .useValue({ revokedToken })
       .compile();
     app = moduleRef.createNestApplication();
     await app.init();
@@ -75,11 +82,36 @@ describe('AuthModule', () => {
       PrismaAccountRepository,
     );
     expect(moduleRef.get(PasswordHasher)).toBeInstanceOf(BcryptPasswordHasher);
+    expect(moduleRef.get(RevokedTokenRepository)).toBeInstanceOf(
+      PrismaRevokedTokenRepository,
+    );
     expect(moduleRef.get(TokenSigner)).toBeInstanceOf(JwtTokenSigner);
   });
 
   it('requires a token in every module of the application', async () => {
     await request(app.getHttpServer()).get('/admin').expect(401);
+  });
+
+  it('closes the session of the token on logout', async () => {
+    const expiresIn = 600;
+    const token = moduleRef
+      .get(JwtService, { strict: false })
+      .sign({ sub: 1, role: Role.CUSTOMER }, { jwtid: 'closed_id', expiresIn });
+    const { exp } = moduleRef
+      .get(JwtService, { strict: false })
+      .decode<{ exp: number }>(token);
+
+    await request(app.getHttpServer())
+      .post('/auth/logout')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(204);
+    await request(app.getHttpServer()).post('/auth/logout').expect(401);
+
+    expect(revokedToken.createMany).toHaveBeenCalledTimes(1);
+    expect(revokedToken.createMany).toHaveBeenCalledWith({
+      data: [{ id: 'closed_id', expiresAt: new Date(exp * 1000) }],
+      skipDuplicates: true,
+    });
   });
 
   it.each([
@@ -88,7 +120,7 @@ describe('AuthModule', () => {
   ])('checks the role after the token: %s gets %i', async (role, status) => {
     const token = moduleRef
       .get(JwtService, { strict: false })
-      .sign({ sub: 1, role });
+      .sign({ sub: 1, role }, { jwtid: 'any_token_id' });
 
     await request(app.getHttpServer())
       .get('/admin')

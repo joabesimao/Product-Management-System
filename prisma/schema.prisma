@@ -130,3 +130,10 @@ model Payment {
 
   @@index([orderId, id])
 }
+
+model RevokedToken {
+  id        String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

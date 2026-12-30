@@ -7,6 +7,7 @@ import request from 'supertest';
 import { Role } from '../../../shared/constants/role';
 import { InsufficientStockError, NotFoundError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
+import { RevokedTokenRepository } from '../../auth/domain/revoked-token.repository';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
 import { DbLoadCart } from '../application/db-load-cart';
 import { DbRemoveCartItem } from '../application/db-remove-cart-item';
@@ -29,11 +30,20 @@ describe('CartController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [CartController],
       providers: [
         ...exceptionFilterProviders,
         { provide: APP_GUARD, useClass: JwtAuthGuard },
+        {
+          provide: RevokedTokenRepository,
+          useValue: { isRevoked: () => Promise.resolve(false) },
+        },
         { provide: DbLoadCart, useValue: { load } },
         { provide: DbSetCartItem, useValue: { set } },
         { provide: DbRemoveCartItem, useValue: { remove } },

@@ -7,6 +7,7 @@ import request from 'supertest';
 import { Role } from '../../../shared/constants/role';
 import { InvalidOrderStatusError, NotFoundError } from '../../../shared/errors';
 import { exceptionFilterProviders } from '../../../shared/filters';
+import { RevokedTokenRepository } from '../../auth/domain/revoked-token.repository';
 import { JwtAuthGuard } from '../../auth/http/jwt-auth.guard';
 import { DbPayOrder } from '../application/db-pay-order';
 import { DbSimulatePayment } from '../application/db-simulate-payment';
@@ -28,13 +29,22 @@ describe('PaymentsController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [JwtModule.register({ secret: 'any_secret' })],
+      imports: [
+        JwtModule.register({
+          secret: 'any_secret',
+          signOptions: { expiresIn: '1h', jwtid: 'any_token_id' },
+        }),
+      ],
       controllers: [PaymentsController],
       providers: [
         ...exceptionFilterProviders,
         { provide: DbPayOrder, useValue: { pay } },
         { provide: DbSimulatePayment, useValue: { simulate } },
         { provide: APP_GUARD, useClass: JwtAuthGuard },
+        {
+          provide: RevokedTokenRepository,
+          useValue: { isRevoked: () => Promise.resolve(false) },
+        },
       ],
     }).compile();
     app = moduleRef.createNestApplication();

@@ -398,7 +398,7 @@ describe('Orders under concurrency', () => {
   beforeEach(async () => {
     await prisma.$executeRaw`
       TRUNCATE "Payment", "OrderItem", "Order", "CartItem", "ProductImage", "Product",
-        "Account"
+        "Account", "RevokedToken"
       RESTART IDENTITY`;
   });
 
