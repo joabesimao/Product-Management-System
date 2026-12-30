@@ -23,6 +23,9 @@ const waitForBlocked = async (
   throw new Error(`Expected ${expected} blocked operations, found ${blocked}`);
 };
 
+export const lockAccount = (id: number) =>
+  Prisma.sql`SELECT "id" FROM "Account" WHERE "id" = ${id} FOR NO KEY UPDATE`;
+
 export const lockProduct = (id: number) =>
   Prisma.sql`SELECT "id" FROM "Product" WHERE "id" = ${id} FOR NO KEY UPDATE`;
 
