@@ -25,15 +25,10 @@ export interface Payment {
   method: PaymentMethod;
   status: PaymentStatus;
   amount: number;
-  /** What the customer uses to pay: the Pix code or the boleto line. */
   code: string | null;
   createdAt: Date;
 }
 
-/**
- * Status of a payment after the gateway answers. Money that arrives for an
- * order that cannot be paid anymore, or for a replaced payment, is refunded.
- */
 export const settle = (
   order: OrderStatus,
   payment: PaymentStatus,

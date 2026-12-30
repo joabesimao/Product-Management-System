@@ -25,8 +25,6 @@ export class DbPayOrder {
     );
     if (!payment) throw new NotFoundError('Order');
 
-    // Outside the transaction: a real gateway takes time to answer, and the
-    // order cannot stay locked meanwhile.
     const result = await this.paymentGateway.charge({
       paymentId: payment.id,
       amount: payment.amount,

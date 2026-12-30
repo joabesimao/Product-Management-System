@@ -43,7 +43,6 @@ export interface Order {
   status: OrderStatus;
   items: OrderItem[];
   total: number;
-  /** The most recent attempt to pay. */
   payment: Payment | null;
   createdAt: Date;
 }
@@ -69,7 +68,6 @@ export interface OrderList<T extends Order = Order> {
 
 export type OrderPage<T extends Order = Order> = OrderList<T> & Pagination;
 
-// Unpaid orders hold stock, so each account can only keep a few of them.
 export const assertCanOrder = (pendingOrders: number): void => {
   if (pendingOrders >= MAX_PENDING_ORDERS) {
     throw new PendingOrderLimitError();

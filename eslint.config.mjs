@@ -4,8 +4,6 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-// Inside a module, http, jobs and infra depend on the domain, and only http and
-// jobs call the application. The *.module.ts files connect the layers.
 const layer = (files, ...forbidden) => ({
   files,
   ignores: ['**/*.spec.ts'],

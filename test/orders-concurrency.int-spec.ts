@@ -164,7 +164,6 @@ describe('Orders under concurrency', () => {
     });
 
     test('Should expire each order once when two instances run together', async () => {
-      // More than one batch of 100.
       const total = 120;
       const account = await createAccount();
       const product = await createProduct(0);
@@ -189,7 +188,6 @@ describe('Orders under concurrency', () => {
       );
       const counts: number[] = [];
 
-      // Both load the same ids and wait for the first order.
       const results = await runQueuedBehind(
         control,
         lockOrder(placed[0].id),

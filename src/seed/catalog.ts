@@ -4,7 +4,6 @@ export interface SeedProduct extends Omit<ProductModel, 'status'> {
   photos: { folder: string; count: number };
 }
 
-// Real products with estimated prices and made-up stock.
 export const catalog: SeedProduct[] = [
   {
     name: 'Calvin Klein CK One Eau de Toilette 100 ml',

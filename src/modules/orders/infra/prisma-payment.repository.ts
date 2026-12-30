@@ -19,8 +19,6 @@ interface OrderRow {
   total: Prisma.Decimal;
 }
 
-// Payment, cancellation and expiration all lock the order first, so only one
-// of them decides its status.
 const lockOrder = async (
   tx: Prisma.TransactionClient,
   accountId: number,

@@ -137,8 +137,6 @@ export class PrismaProductRepository implements ProductRepository {
     expectedStock?: number,
   ): Promise<Product | null> {
     return this.prisma.$transaction(async (tx) => {
-      // The stock is compared by the same statement that writes it, so a sale
-      // made in the meantime is never overwritten.
       const { count } = await tx.product.updateMany({
         where: { id, stock: expectedStock },
         data: info,

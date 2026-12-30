@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { textSchema } from './text.schema';
 
-// bcrypt ignores everything after this many bytes.
 const MAX_PASSWORD_BYTES = 72;
 
 export const accountNameSchema = textSchema.min(3).max(100);
