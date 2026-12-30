@@ -37,6 +37,7 @@ const makeSut = (products: object[], quantityRows: object[] = quantities) => {
         total: new Prisma.Decimal('59.70'),
         createdAt,
         updatedAt: createdAt,
+        payments: [],
         items: [
           {
             id: 20,
@@ -74,6 +75,7 @@ describe('PrismaOrderRepository', () => {
         },
       ],
       total: 59.7,
+      payment: null,
       createdAt,
     });
     expect(tx.product.update).toHaveBeenCalledWith(
@@ -141,9 +143,36 @@ describe('PrismaOrderRepository', () => {
       createdAt,
       updatedAt: createdAt,
       items: [],
+      payments: [
+        {
+          id: 5,
+          orderId: 10,
+          method: 'PIX',
+          status: 'APPROVED',
+          amount: new Prisma.Decimal('19.90'),
+          code: 'any_code',
+          createdAt,
+          updatedAt: createdAt,
+        },
+      ],
+    };
+    const payment = {
+      id: 5,
+      method: 'PIX',
+      status: 'APPROVED',
+      amount: 19.9,
+      code: 'any_code',
+      createdAt,
     };
     const account = { id: 1, name: 'any_name', email: 'any@mail.com' };
-    const order = { id: 10, status: 'PAID', items: [], total: 19.9, createdAt };
+    const order = {
+      id: 10,
+      status: 'PAID',
+      items: [],
+      total: 19.9,
+      payment,
+      createdAt,
+    };
     const query = { page: 3, limit: 10, status: 'PAID' } as const;
     const page = { orderBy: { id: 'desc' }, skip: 20, take: 10 };
 
@@ -251,6 +280,7 @@ describe('PrismaOrderRepository', () => {
           ]),
         },
         product: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+        payment: { updateMany: jest.fn() },
       };
       const sut = new PrismaOrderRepository({
         $transaction: (run: (client: typeof tx) => unknown) => run(tx),
@@ -260,6 +290,7 @@ describe('PrismaOrderRepository', () => {
         status: 'CANCELLED',
         items: [],
         total: 1,
+        payment: null,
         createdAt,
       };
       const customerOrder: CustomerOrder = {
@@ -314,6 +345,41 @@ describe('PrismaOrderRepository', () => {
         [{ where: { id: 5 }, data: { stock: { increment: 1 } } }],
       ]);
     });
+
+    it('cancels open payments and refunds the approved one on cancellation', async () => {
+      const { sut, tx } = makeStatusSut(1);
+
+      await sut.changeStatus(10, 'CANCELLED');
+
+      expect(tx.payment.updateMany.mock.calls).toEqual([
+        [
+          {
+            where: { orderId: 10, status: 'PENDING' },
+            data: { status: 'CANCELLED' },
+          },
+        ],
+        [
+          {
+            where: { orderId: 10, status: 'APPROVED' },
+            data: { status: 'REFUNDED' },
+          },
+        ],
+      ]);
+    });
+
+    it.each([
+      ['PAID', 1],
+      ['SHIPPED', 0],
+    ] as const)(
+      'closes the open payments when it becomes %s: %i update',
+      async (status, times) => {
+        const { sut, tx } = makeStatusSut(1);
+
+        await sut.changeStatus(10, status);
+
+        expect(tx.payment.updateMany).toHaveBeenCalledTimes(times);
+      },
+    );
 
     it('lets a customer cancel only their own pending order', async () => {
       const { sut, tx, loadOneByAccount, order } = makeStatusSut(1);

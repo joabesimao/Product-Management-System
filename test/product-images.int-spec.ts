@@ -148,7 +148,7 @@ describe('Product images over HTTP', () => {
   beforeEach(async () => {
     await assertTestDatabase();
     await prisma.$executeRaw`
-      TRUNCATE "OrderItem", "Order", "CartItem", "ProductImage", "Product",
+      TRUNCATE "Payment", "OrderItem", "Order", "CartItem", "ProductImage", "Product",
         "Account"
       RESTART IDENTITY`;
     for (const file of await readdir(imagesDir)) {
