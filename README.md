@@ -158,7 +158,7 @@ npm run test:integration
 ```
 
 - **Unitários:** ficam ao lado do código, em `src/**/*.spec.ts`, e não precisam de banco.
-- **Integração:** ficam em `test/` e usam um Postgres real. Cobrem o catálogo e o fluxo de compra por HTTP e, direto nos repositórios, compras, pagamentos e cancelamentos simultâneos.
+- **Integração:** ficam em `test/` e usam um Postgres real. Cobrem o catálogo e o fluxo de compra por HTTP e, direto nos repositórios, compras, pagamentos, cancelamentos e expirações simultâneos.
 
 Os testes de integração usam um banco próprio, `emarket_test`, criado na primeira execução e **esvaziado a cada teste**. Para usar outro, defina `TEST_DATABASE_URL`; o nome do banco precisa terminar em `_test`.
 

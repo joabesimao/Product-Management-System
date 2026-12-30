@@ -1,22 +1,34 @@
+import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../src/infra/db/prisma/prisma-service';
 import { PrismaCartRepository } from '../src/modules/cart/infra/prisma-cart.repository';
-import { OrderStatus } from '../src/modules/orders/domain/order';
+import { DbExpireOrders } from '../src/modules/orders/application/db-expire-orders';
+import {
+  MAX_PENDING_ORDERS,
+  OrderStatus,
+} from '../src/modules/orders/domain/order';
 import { PrismaOrderRepository } from '../src/modules/orders/infra/prisma-order.repository';
 import { PrismaPaymentRepository } from '../src/modules/orders/infra/prisma-payment.repository';
 import { PrismaProductRepository } from '../src/modules/products/infra/prisma-product.repository';
 import {
   EmptyCartError,
   InvalidOrderStatusError,
+  PendingOrderLimitError,
   StockChangedError,
   UnavailableItemsError,
 } from '../src/shared/errors';
-import { lockOrder, lockProduct, runQueuedBehind } from './lock-queue';
+import {
+  lockAccount,
+  lockOrder,
+  lockProduct,
+  runQueuedBehind,
+} from './lock-queue';
 
 const BUYERS = 8;
 const CLICKS = 5;
 
 const prisma = new PrismaService();
 const control = new PrismaService();
+const otherInstance = new PrismaService();
 const carts = new PrismaCartRepository(prisma);
 const orders = new PrismaOrderRepository(prisma);
 const products = new PrismaProductRepository(prisma);
@@ -26,7 +38,7 @@ const createAccounts = (count: number) =>
   prisma.account.createManyAndReturn({
     data: Array.from({ length: count }, (_, index) => ({
       name: 'Buyer',
-      email: `buyer-${index}@example.com`,
+      email: `buyer-${index}-${randomUUID()}@example.com`,
       password: 'hash',
     })),
   });
@@ -76,22 +88,187 @@ const expectSingleWinner = (
   }
 };
 
-describe('Orders under concurrency', () => {
-  describe('payments', () => {
-    const paymentStatusOf = async (id: number) =>
-      (await prisma.payment.findUniqueOrThrow({ where: { id } })).status;
+const paymentStatusOf = async (id: number) =>
+  (await prisma.payment.findUniqueOrThrow({ where: { id } })).status;
 
-    const openPix = async () => {
+const openPix = async () => {
+  const account = await createAccount();
+  const product = await createProduct(10);
+  const order = await buy(account.id, product.id, 4);
+  const payment = await payments.open(account.id, order.id, 'PIX');
+  if (!payment) throw new Error('The payment was not opened');
+  const approve = () =>
+    payments.settle(account.id, order.id, payment.id, 'APPROVED');
+  return { account, product, order, payment, approve };
+};
+
+const HOUR = 60 * 60 * 1000;
+const deadline = () => new Date(Date.now() - 24 * HOUR);
+
+const makeOld = (...ids: number[]) =>
+  prisma.order.updateMany({
+    where: { id: { in: ids } },
+    data: { createdAt: new Date(Date.now() - 25 * HOUR) },
+  });
+
+describe('Orders under concurrency', () => {
+  describe('expiration', () => {
+    test('Should expire only the old pending orders and return their stock', async () => {
+      const old = await openPix();
+      const paid = await openPix();
+      const recent = await openPix();
+      await paid.approve();
+      await makeOld(old.order.id, paid.order.id);
+
+      await expect(new DbExpireOrders(orders).expire(deadline())).resolves.toBe(
+        1,
+      );
+
+      expect(await statusOf(old.order.id)).toBe(OrderStatus.CANCELLED);
+      expect(await paymentStatusOf(old.payment.id)).toBe('CANCELLED');
+      expect(await stockOf(old.product.id)).toBe(10);
+      expect(await statusOf(paid.order.id)).toBe(OrderStatus.PAID);
+      expect(await stockOf(paid.product.id)).toBe(6);
+      expect(await statusOf(recent.order.id)).toBe(OrderStatus.PENDING);
+      expect(await stockOf(recent.product.id)).toBe(6);
+    });
+
+    test('Should refund a payment that arrives right after the expiration', async () => {
+      const { product, order, payment, approve } = await openPix();
+
+      const results = await runQueuedBehind(control, lockOrder(order.id), [
+        () => orders.expire(order.id),
+        approve,
+      ]);
+
+      expect(errorsOf(results)).toEqual([]);
+      expect(results[0]).toMatchObject({ value: true });
+      expect(await statusOf(order.id)).toBe(OrderStatus.CANCELLED);
+      expect(await paymentStatusOf(payment.id)).toBe('REFUNDED');
+      expect(await stockOf(product.id)).toBe(10);
+    });
+
+    test('Should not expire an order paid at the last moment', async () => {
+      const { product, order, payment, approve } = await openPix();
+
+      const results = await runQueuedBehind(control, lockOrder(order.id), [
+        approve,
+        () => orders.expire(order.id),
+      ]);
+
+      expect(errorsOf(results)).toEqual([]);
+      expect(results[1]).toMatchObject({ value: false });
+      expect(await statusOf(order.id)).toBe(OrderStatus.PAID);
+      expect(await paymentStatusOf(payment.id)).toBe('APPROVED');
+      expect(await stockOf(product.id)).toBe(6);
+    });
+
+    test('Should expire each order once when two instances run together', async () => {
+      // More than one batch of 100.
+      const total = 120;
       const account = await createAccount();
-      const product = await createProduct(10);
-      const order = await buy(account.id, product.id, 4);
-      const payment = await payments.open(account.id, order.id, 'PIX');
-      if (!payment) throw new Error('The payment was not opened');
-      const approve = () =>
-        payments.settle(account.id, order.id, payment.id, 'APPROVED');
-      return { account, product, order, payment, approve };
+      const product = await createProduct(0);
+      const placed = await prisma.order.createManyAndReturn({
+        data: Array.from({ length: total }, () => ({
+          accountId: account.id,
+          total: 20,
+          createdAt: new Date(Date.now() - 25 * HOUR),
+        })),
+      });
+      await prisma.orderItem.createMany({
+        data: placed.map(({ id }) => ({
+          orderId: id,
+          productId: product.id,
+          name: 'Product',
+          price: 10,
+          quantity: 2,
+        })),
+      });
+      const instances = [orders, new PrismaOrderRepository(otherInstance)].map(
+        (repository) => new DbExpireOrders(repository),
+      );
+      const counts: number[] = [];
+
+      // Both load the same ids and wait for the first order.
+      const results = await runQueuedBehind(
+        control,
+        lockOrder(placed[0].id),
+        instances.map((instance) => async () => {
+          counts.push(await instance.expire(deadline()));
+        }),
+      );
+
+      expect(errorsOf(results)).toEqual([]);
+      expect(counts).toHaveLength(2);
+      expect(counts[0] + counts[1]).toBe(total);
+      expect(await stockOf(product.id)).toBe(total * 2);
+      expect(
+        await prisma.order.count({ where: { status: OrderStatus.CANCELLED } }),
+      ).toBe(total);
+    });
+  });
+
+  describe('pending order limit', () => {
+    const fillLimit = async (accountId: number, productId: number) => {
+      const ids: number[] = [];
+      for (let count = 0; count < MAX_PENDING_ORDERS; count++) {
+        ids.push((await buy(accountId, productId, 1)).id);
+      }
+      return ids;
     };
 
+    test('Should keep the cart and the stock when the account is at the limit', async () => {
+      const [account, other] = await createAccounts(2);
+      const product = await createProduct(10);
+      await fillLimit(account.id, product.id);
+
+      await expect(buy(account.id, product.id, 2)).rejects.toThrow(
+        PendingOrderLimitError,
+      );
+
+      expect(await carts.load(account.id)).toMatchObject([{ quantity: 2 }]);
+      expect(await stockOf(product.id)).toBe(10 - MAX_PENDING_ORDERS);
+      await expect(buy(other.id, product.id, 1)).resolves.toMatchObject({
+        status: OrderStatus.PENDING,
+      });
+    });
+
+    test('Should accept a new order after one of them expires', async () => {
+      const account = await createAccount();
+      const product = await createProduct(10);
+      const [oldest] = await fillLimit(account.id, product.id);
+      await makeOld(oldest);
+
+      await new DbExpireOrders(orders).expire(deadline());
+
+      await expect(buy(account.id, product.id, 1)).resolves.toMatchObject({
+        status: OrderStatus.PENDING,
+      });
+      expect(await stockOf(product.id)).toBe(10 - MAX_PENDING_ORDERS);
+    });
+
+    test('Should not pass the limit with simultaneous requests', async () => {
+      const account = await createAccount();
+      const product = await createProduct(10);
+      const [first] = await fillLimit(account.id, product.id);
+      await orders.cancelByAccount(account.id, first);
+      await carts.setItem(account.id, product.id, 1);
+
+      const results = await runQueuedBehind(
+        control,
+        lockAccount(account.id),
+        Array.from(
+          { length: 3 },
+          () => () => orders.createFromCart(account.id),
+        ),
+      );
+
+      expectSingleWinner(results, PendingOrderLimitError);
+      expect(await stockOf(product.id)).toBe(10 - MAX_PENDING_ORDERS);
+    });
+  });
+
+  describe('payments', () => {
     test('Should refund a payment that arrives after the cancellation', async () => {
       const { account, product, order, payment, approve } = await openPix();
 
@@ -228,7 +405,11 @@ describe('Orders under concurrency', () => {
   });
 
   afterAll(async () => {
-    await Promise.all([prisma.$disconnect(), control.$disconnect()]);
+    await Promise.all([
+      prisma.$disconnect(),
+      control.$disconnect(),
+      otherInstance.$disconnect(),
+    ]);
   });
 
   describe('placing orders', () => {
