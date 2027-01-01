@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../../infra/config/env';
+import { PrismaService } from '../../infra/db/prisma/prisma-service';
 import { PrismaModule } from '../../infra/nest/modules/prisma-module';
 import { DbAddProduct } from './application/db-add-product';
 import { DbAddProductImage } from './application/db-add-product-image';
@@ -18,6 +21,7 @@ import { AdminProductsController } from './http/admin-products.controller';
 import { ImagesController } from './http/images.controller';
 import { ProductImagesController } from './http/product-images.controller';
 import { ProductsController } from './http/products.controller';
+import { DatabaseImageStorage } from './infra/database-image-storage';
 import { LocalImageStorage } from './infra/local-image-storage';
 import { PrismaProductImageRepository } from './infra/prisma-product-image.repository';
 import { PrismaProductRepository } from './infra/prisma-product.repository';
@@ -45,7 +49,14 @@ import { SharpImageProcessor } from './infra/sharp-image-processor';
     { provide: ProductRepository, useClass: PrismaProductRepository },
     { provide: ProductImageRepository, useClass: PrismaProductImageRepository },
     { provide: ImageProcessor, useClass: SharpImageProcessor },
-    { provide: ImageStorage, useClass: LocalImageStorage },
+    {
+      provide: ImageStorage,
+      inject: [ConfigService, PrismaService],
+      useFactory: (config: ConfigService<Env, true>, prisma: PrismaService) =>
+        config.get('IMAGE_STORAGE', { infer: true }) === 'database'
+          ? new DatabaseImageStorage(prisma)
+          : new LocalImageStorage(config),
+    },
   ],
   exports: [DbLoadOneProduct],
 })
