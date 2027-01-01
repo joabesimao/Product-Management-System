@@ -82,6 +82,7 @@ A API confere as variáveis ao iniciar e não sobe se alguma for inválida.
 | `NODE_ENV`               | Não         | `development` | `development`, `test` ou `production`                                                               |
 | `PORT`                   | Não         | `3000`        | Porta da API                                                                                        |
 | `TRUST_PROXY`            | Não         | `0`           | Número de proxies na frente da API; veja [Produção](#produção)                                      |
+| `IMAGE_STORAGE`          | Não         | `local`       | Onde ficam as fotos: `local` (disco) ou `database` (PostgreSQL); veja [Produção](#produção)         |
 | `IMAGES_DIR`             | Não         | `./uploads`   | Pasta das fotos, criada ao iniciar; veja [Fotos](#fotos)                                            |
 | `RATE_LIMIT_PER_MINUTE`  | Não         | `300`         | Requisições por minuto que cada IP pode fazer; veja [Limite de requisições](#limite-de-requisições) |
 | `ORDER_EXPIRATION_HOURS` | Não         | `24`          | Horas até um pedido não pago ser cancelado; aceita frações, como `0.5`                              |
@@ -594,7 +595,8 @@ curl -s -X PATCH "$API/admin/orders/$ORDER_ID/status" \
 ## Produção
 
 - **`TRUST_PROXY`:** atrás de um proxy ou balanceador, informe o número exato de proxies na frente da API. Com um valor menor, todos os clientes parecem ter o mesmo IP: dividem o mesmo limite de requisições, e qualquer pessoa consegue bloquear a loja inteira ou o login de outra. Com um valor maior, o cliente consegue forjar o IP e escapar do limite.
-- **Fotos:** ficam no disco, em `IMAGES_DIR`. Use um volume persistente e inclua-o no backup junto com o banco. Várias instâncias precisam compartilhar o mesmo armazenamento.
+- **Fotos:** por padrão ficam no disco, em `IMAGES_DIR`. Use um volume persistente e inclua-o no backup junto com o banco. Várias instâncias precisam compartilhar o mesmo armazenamento. Onde não há disco persistente, como na Vercel, use `IMAGE_STORAGE=database`: as fotos vão para o PostgreSQL. Trocar a opção não move as fotos existentes.
+- **Vercel:** o `vercel.json` já define o build. Aplique as migrações com `npm run db:deploy` antes de publicar. Há duas limitações: uma requisição aceita até 4,5 MB, então fotos maiores falham, e a expiração de pedidos só roda enquanto há uma instância ativa.
 - **Várias instâncias:** os limites de requisições e de tentativas ficam na memória de cada processo e zeram quando ele reinicia. Para rodar mais de uma instância, é preciso um armazenamento compartilhado, como Redis.
 - **Saúde:** aponte o balanceador ou o monitoramento para `GET /health`. O `docker-compose.yml` já faz essa verificação.
 - **Encerramento:** ao receber `SIGTERM`, a API para de aceitar conexões, termina as requisições em andamento e só então desconecta do banco. Dê a ela tempo para isso antes de forçar a parada; o Docker espera 10 segundos por padrão.

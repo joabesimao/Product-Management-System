@@ -14,6 +14,16 @@ describe('validateEnv', () => {
     expect(validateEnv(env).IMAGES_DIR).toBe('./uploads');
   });
 
+  it('stores the images on disk by default', () => {
+    expect(validateEnv(env).IMAGE_STORAGE).toBe('local');
+  });
+
+  it('rejects an unknown IMAGE_STORAGE', () => {
+    expect(() => validateEnv({ ...env, IMAGE_STORAGE: 's3' })).toThrow(
+      'IMAGE_STORAGE',
+    );
+  });
+
   it('allows 300 requests per minute by default', () => {
     expect(validateEnv(env).RATE_LIMIT_PER_MINUTE).toBe(300);
   });
