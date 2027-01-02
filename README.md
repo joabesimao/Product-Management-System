@@ -223,6 +223,8 @@ Os arquivos `*.module.ts` ligam os contratos às implementações, por isso fica
 
 ## API
 
+A documentação interativa (Swagger) fica em `GET /docs`, com a especificação OpenAPI em `GET /docs/openapi.json`. Em produção: <https://loja-joabesimao-api.vercel.app/docs>.
+
 ### Convenções
 
 - Corpo e resposta em JSON, exceto no envio e na entrega de fotos. As respostas trazem o dado diretamente, sem envelope.
